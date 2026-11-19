@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { ApiKeyVerifier } from "./api-key.ts";
-import { CacheTokenVerifier } from "./cache-token.ts";
+import { CacheTokenVerifier } from "./cache-token/service.ts";
 import type { Principal } from "./principal.ts";
 
 export class CredentialInvalid extends Schema.TaggedError<CredentialInvalid>()(

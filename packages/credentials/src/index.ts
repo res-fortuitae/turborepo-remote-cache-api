@@ -1,28 +1,22 @@
 export {
   CACHE_TOKEN_ALGORITHM,
-  CACHE_TOKEN_TEST_ISSUER,
-  CacheTokenClaims,
   CacheTokenConfig,
   CacheTokenConfigLive,
-  CacheTokenEpoch,
+  DEFAULT_CACHE_TOKEN_TTL_SECONDS,
+} from "./cache-token/config.ts";
+export { CacheTokenClaims, CacheTokenEpoch, CacheTokenRequest } from "./cache-token/schemas.ts";
+export {
   CacheTokenInvalid,
-  CacheTokenRequest,
   CacheTokenRequestInvalid,
   CacheTokenRevoked,
-  CacheTokenSigner,
-  CacheTokenSignerLive,
-  CacheTokenVerifier,
-  CacheTokenVerifierLive,
-  CacheTokensTest,
-  DEFAULT_CACHE_TOKEN_TTL_SECONDS,
-} from "./cache-token.ts";
+} from "./cache-token/errors.ts";
+export { CacheTokenSigner, CacheTokenVerifier } from "./cache-token/service.ts";
+export { CacheTokenSignerLive } from "./cache-token/signer.ts";
+export { CacheTokenVerifierLive } from "./cache-token/verifier.ts";
+export { CACHE_TOKEN_TEST_ISSUER, CacheTokensTest } from "./cache-token/test-layer.ts";
 
-export type {
-  CacheTokenJwks,
-  CacheTokenSignerService,
-  CacheTokenVerifierService,
-  IssuedCacheToken,
-} from "./cache-token.ts";
+export type { CacheTokenJwks, IssuedCacheToken } from "./cache-token/schemas.ts";
+export type { CacheTokenSignerService, CacheTokenVerifierService } from "./cache-token/service.ts";
 
 export {
   KeyStore,

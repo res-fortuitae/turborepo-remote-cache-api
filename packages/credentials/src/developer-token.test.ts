@@ -11,11 +11,9 @@ import { RateLimiterTest } from "@repo/ratelimit";
 import { Effect, Layer, Redacted, Schema } from "effect";
 import { eq } from "drizzle-orm";
 import { DeveloperTokens, DeveloperTokensLive } from "./developer-token.ts";
-import {
-  CacheTokensTest,
-  CacheTokenVerifier,
-  DEFAULT_CACHE_TOKEN_TTL_SECONDS,
-} from "./cache-token.ts";
+import { DEFAULT_CACHE_TOKEN_TTL_SECONDS } from "./cache-token/config.ts";
+import { CacheTokenVerifier } from "./cache-token/service.ts";
+import { CacheTokensTest } from "./cache-token/test-layer.ts";
 import {
   ArtifactEncryptionSecret,
   ArtifactSigning,

@@ -12,7 +12,7 @@ import { CanonicalOrigin } from "@repo/deploy-config";
 import { RateLimiter } from "@repo/ratelimit";
 import { Clock, Context, Effect, Layer, Redacted, Schema } from "effect";
 import { ArtifactSigning } from "./artifact-signing.ts";
-import { CacheTokenSigner } from "./cache-token.ts";
+import { CacheTokenSigner } from "./cache-token/service.ts";
 
 export class DeveloperTokenError extends Schema.TaggedError<DeveloperTokenError>()(
   "DeveloperTokenError",
