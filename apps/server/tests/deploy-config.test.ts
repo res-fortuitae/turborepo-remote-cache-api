@@ -5,7 +5,7 @@ import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import example from "../../../deploy.config.example.ts";
 import { defineDeployConfig, workerDomain } from "../src/deploy-config.ts";
-import { resolveDeployment, validateGitHubOAuth } from "../src/deployment.ts";
+import { resolveDeployment, validateGitHubOAuth } from "../src/config/deployment.ts";
 import { loadDeployConfig } from "../scripts/config.ts";
 import { writeDeployConfig } from "../scripts/setup.ts";
 

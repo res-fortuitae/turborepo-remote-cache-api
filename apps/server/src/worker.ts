@@ -1,5 +1,5 @@
 import { invalidateUpload } from "./upload-cleanup.ts";
-import { authStorageLayer, residencyFromEnvironment } from "./residency-storage.ts";
+import { authStorageLayer, residencyFromEnvironment } from "./config/residency-storage.ts";
 import { Alerts } from "@repo/mailer";
 import { Anomalies, AnomaliesLive, AnomalyAlerts, AnomalyDeliveryError } from "@repo/artifacts";
 import { anomalyPath, anomaliesRoute } from "./anomalies-route.ts";
@@ -130,11 +130,8 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import { cacheTokenJwksRoute, oidcRoute } from "./oidc-route.ts";
 import {
   AuthConfig,
-  IdentityCeilings,
   CanonicalOrigin,
   OidcAudience,
-  OidcAudiences,
-  CustomOidcIssuers,
   resolveOriginSettings,
 } from "@repo/deploy-config";
 import {
@@ -166,9 +163,9 @@ import {
   StorageAccounting,
   StorageAccountingLive,
 } from "@repo/analytics";
-import { Capabilities, DeploymentCapabilities, capabilityLayers } from "./capabilities.ts";
+import { Capabilities, DeploymentCapabilities, capabilityLayers } from "./config/capabilities.ts";
+import { WorkerVariables, workerVariables } from "./config/worker-variables.ts";
 import { capabilitiesRoute } from "./capabilities-route.ts";
-import { CapabilityReport } from "@repo/shared";
 import {
   ArtifactBucket,
   AnalyticsBasin,
@@ -190,7 +187,6 @@ import {
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import * as Schema from "effect/Schema";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 
@@ -208,68 +204,12 @@ import {
 } from "@repo/credentials";
 import { ApiError, artifactApi, type ArtifactScope } from "./api.ts";
 import { authRoute, isAuthPath } from "./auth.ts";
-import { workerDomain } from "./deploy-config.ts";
+import { workerDomain } from "@repo/deploy-config";
 import { loadDeployConfig } from "../scripts/config.ts";
-import { resolveDeployment, validateGitHubOAuth } from "./deployment.ts";
+import { validateGitHubOAuth } from "./config/deployment.ts";
 import * as EdgeCache from "./edge-cache.ts";
 import { withSecurityHeaders } from "./security-headers.ts";
 
-const AuthEnvironment = Schema.Struct({
-  ANALYTICS_SAMPLE_RATES: Schema.optional(
-    Schema.fromJsonString(Schema.Record(Schema.String, Schema.Number)),
-  ),
-  ANALYTICS_SQL_ACCOUNT: Schema.optional(Schema.String),
-  ANALYTICS_SQL_BUCKET: Schema.optional(Schema.String),
-  AUDIT_SQL_ACCOUNT: Schema.optional(Schema.String),
-  AUDIT_SQL_BUCKET: Schema.optional(Schema.String),
-  MAX_ARTIFACT_BYTES: Schema.optional(Schema.NumberFromString),
-  MAX_DIRECT_UPLOAD_BYTES: Schema.optional(Schema.NumberFromString),
-  RATE_LIMIT_STAGE: Schema.optional(Schema.String),
-  LEGACY_TOKEN_ENABLED: Schema.optional(Schema.String),
-  R2_LIFECYCLE_ACCOUNT_ID: Schema.optional(Schema.String),
-  R2_LIFECYCLE_BUCKET: Schema.optional(Schema.String),
-  R2_LIFECYCLE_JURISDICTION: Schema.optional(Schema.String),
-  PROJECT_RETENTION_DAYS: Schema.optional(Schema.NumberFromString),
-  MAINTENANCE_RETENTION_DAYS: Schema.optional(
-    Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThan(0)),
-  ),
-  OIDC_CUSTOM_ISSUERS: Schema.optional(Schema.fromJsonString(CustomOidcIssuers)),
-  OIDC_AUDIENCES: Schema.optional(Schema.fromJsonString(OidcAudiences)),
-  CAPABILITIES: Schema.optional(Schema.fromJsonString(CapabilityReport)),
-  GITHUB_CLIENT_ID: Schema.optional(Schema.NonEmptyString),
-  GROUP_LIMITS: Schema.optional(
-    Schema.fromJsonString(Schema.Struct({ maxGroups: Schema.Int, maxMembersPerGroup: Schema.Int })),
-  ),
-  EMAIL_FROM: Schema.optional(Schema.String),
-  BOOTSTRAP_OWNER_EMAIL: Schema.optional(Schema.String),
-  IDENTITY_CEILINGS: Schema.optional(Schema.fromJsonString(IdentityCeilings)),
-});
-
-interface DeploymentEnvironment {
-  STORAGE_JURISDICTION: string;
-  LOCAL_RUNTIME: string;
-  ANALYTICS_SAMPLE_RATES: string;
-  MAX_ARTIFACT_BYTES: string;
-  MAX_DIRECT_UPLOAD_BYTES: string;
-  RATE_LIMIT_STAGE: string;
-  LEGACY_TOKEN_ENABLED: string;
-  R2_LIFECYCLE_ACCOUNT_ID?: string;
-  R2_LIFECYCLE_BUCKET?: string;
-  R2_LIFECYCLE_JURISDICTION?: string;
-  PROJECT_RETENTION_DAYS: string;
-  MAINTENANCE_RETENTION_DAYS?: string;
-  EDGE_CACHE_ENABLED: string;
-  CAPABILITIES: string;
-  OIDC_AUDIENCES?: string;
-  OIDC_CUSTOM_ISSUERS?: string;
-  GITHUB_CLIENT_ID?: string;
-  BOOTSTRAP_OWNER_EMAIL?: string;
-  IDENTITY_CEILINGS?: string;
-  EMAIL_FROM?: string;
-  GROUP_LIMITS?: string;
-}
-
-const decodeAuthEnvironment = Schema.decodeUnknownEffect(AuthEnvironment);
 const isolateOidcVerifierLayer = makeIsolateOidcVerifierLayer();
 
 export default class Api extends Cloudflare.Worker<Api>()(
@@ -299,29 +239,6 @@ export default class Api extends Cloudflare.Worker<Api>()(
       Option.isSome(githubOAuthSecret) && Redacted.value(githubOAuthSecret.value).length > 0,
     );
 
-    const env: DeploymentEnvironment = {
-      STORAGE_JURISDICTION: config.jurisdiction ?? "default",
-      LOCAL_RUNTIME: String(dev),
-      ANALYTICS_SAMPLE_RATES: JSON.stringify(config.analyticsSampleRates ?? {}),
-      MAX_ARTIFACT_BYTES: String(config.limits.maxArtifactBytes ?? 10_000_000_000),
-      MAX_DIRECT_UPLOAD_BYTES: String(
-        Math.min(
-          config.limits.maxDirectUploadBytes ?? Number.MAX_SAFE_INTEGER,
-          capabilities.directUploads.enabled ? 200_000_000 : 100_000_000,
-        ),
-      ),
-      RATE_LIMIT_STAGE: stage,
-      LEGACY_TOKEN_ENABLED: String(config.features.legacyToken === true),
-      PROJECT_RETENTION_DAYS: String(config.limits.artifactRetentionDays),
-      ...(config.limits.maintenanceRetentionDays === undefined
-        ? {}
-        : { MAINTENANCE_RETENTION_DAYS: String(config.limits.maintenanceRetentionDays) }),
-      BOOTSTRAP_OWNER_EMAIL: config.bootstrapOwnerEmail,
-      IDENTITY_CEILINGS: JSON.stringify(config.identityCeilings ?? {}),
-      EDGE_CACHE_ENABLED: String(resolveDeployment(config).edgeCacheEnabled),
-      CAPABILITIES: JSON.stringify(capabilities),
-    };
-
     const lifecycleAccount = yield* Config.option(Config.String("R2_LIFECYCLE_ACCOUNT_ID")).pipe(
       Effect.orDie,
     );
@@ -330,29 +247,20 @@ export default class Api extends Cloudflare.Worker<Api>()(
       Effect.orDie,
     );
 
-    if (Option.isSome(lifecycleAccount) && Option.isSome(lifecycleBucket)) {
-      env.R2_LIFECYCLE_ACCOUNT_ID = lifecycleAccount.value;
-      env.R2_LIFECYCLE_BUCKET = lifecycleBucket.value;
-      env.R2_LIFECYCLE_JURISDICTION = config.jurisdiction ?? "default";
-    }
+    const env = workerVariables({
+      config,
+      dev,
+      stage,
+      capabilities,
+      lifecycle:
+        Option.isSome(lifecycleAccount) && Option.isSome(lifecycleBucket)
+          ? { accountId: lifecycleAccount.value, bucketName: lifecycleBucket.value }
+          : undefined,
+      auditSql: !dev && capabilities.auditHistory.enabled ? yield* AuditCatalogBucket : undefined,
+      analyticsSql:
+        !dev && Option.isSome(yield* AnalyticsBasin) ? yield* AnalyticsCatalogBucket : undefined,
+    });
 
-    if (config.groups !== undefined) env.GROUP_LIMITS = JSON.stringify(config.groups);
-
-    if (config.email !== undefined) env.EMAIL_FROM = config.email.from;
-
-    if (config.oidcCustomIssuers !== undefined)
-      env.OIDC_CUSTOM_ISSUERS = JSON.stringify(config.oidcCustomIssuers);
-
-    if (config.oidcAudiences !== undefined)
-      env.OIDC_AUDIENCES = JSON.stringify(config.oidcAudiences);
-
-    if (config.githubApp !== undefined) env.GITHUB_CLIENT_ID = config.githubApp.clientId;
-
-    const auditQueryBucket =
-      !dev && capabilities.auditHistory.enabled ? yield* AuditCatalogBucket : undefined;
-
-    const analyticsQueryBucket =
-      !dev && Option.isSome(yield* AnalyticsBasin) ? yield* AnalyticsCatalogBucket : undefined;
     return {
       main: import.meta.url,
       name: !dev && stage === config.stages.production ? config.productionWorkerName : undefined,
@@ -364,18 +272,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
         config.limits.cpuMs === undefined || capabilities.workersPlan !== "paid"
           ? undefined
           : { cpuMs: config.limits.cpuMs },
-      // workerd rejects bindings without a value, so local dev omits absent buckets.
-      env: {
-        ...env,
-        ...(analyticsQueryBucket && {
-          ANALYTICS_SQL_ACCOUNT: analyticsQueryBucket.accountId,
-          ANALYTICS_SQL_BUCKET: analyticsQueryBucket.bucketName,
-        }),
-        ...(auditQueryBucket && {
-          AUDIT_SQL_ACCOUNT: auditQueryBucket.accountId,
-          AUDIT_SQL_BUCKET: auditQueryBucket.bucketName,
-        }),
-      },
+      env,
     };
   }),
   Effect.gen(function* () {
@@ -431,32 +328,29 @@ export default class Api extends Cloudflare.Worker<Api>()(
     // Bound to the Worker as a secret at deploy time.
     const token = yield* Config.Redacted("TURBO_TOKEN");
     const email = yield* Cloudflare.Email.Send(yield* TransactionalEmail);
-    const environment = yield* Cloudflare.Workers.WorkerEnvironment;
+    const env = yield* WorkerVariables;
     // Alchemy resolves the custom domain, workers.dev URL, or local dev URL.
     // Deferred until request execution: the environment is absent at plan time.
     const publicUrl = yield* Cloudflare.Worker.URL;
 
     // Alchemy also evaluates this initializer while planning, before env bindings exist.
     // Resolve policy only when building request layers or looking up an object.
-    const residency = () => residencyFromEnvironment(environment.STORAGE_JURISDICTION);
+    const residency = () => residencyFromEnvironment(env.STORAGE_JURISDICTION);
     const coordinator = {
       getByName: (name: string) => {
         const policy = residency();
         // workerd cannot emulate jurisdiction namespaces; local state stays on disk.
-        const jurisdiction = environment.LOCAL_RUNTIME === "true" ? undefined : policy.jurisdiction;
+        const jurisdiction = env.LOCAL_RUNTIME ? undefined : policy.jurisdiction;
         return makeCoordinatorNamespace(coordinatorNamespace, jurisdiction).getByName(name);
       },
     };
 
-    const edgeCacheEnabled = environment.EDGE_CACHE_ENABLED === "true";
+    const edgeCacheEnabled = env.EDGE_CACHE_ENABLED;
     const execution = yield* Cloudflare.Workers.WorkerExecutionContext;
-
-    // The deploy step writes these variables; a bad value is a deployment bug.
-    const authEnvironment = yield* Effect.orDie(decodeAuthEnvironment(environment));
 
     const originLayer = Layer.unwrap(
       Effect.map(publicUrl, (url) => {
-        const settings = resolveOriginSettings(new URL(url).origin, authEnvironment.OIDC_AUDIENCES);
+        const settings = resolveOriginSettings(new URL(url).origin, env.OIDC_AUDIENCES);
 
         return Layer.mergeAll(
           Layer.succeed(CanonicalOrigin, settings.canonicalOrigin),
@@ -469,7 +363,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
       AuthConfig,
       Effect.gen(function* () {
         const origin = yield* CanonicalOrigin;
-        const clientId = authEnvironment.GITHUB_CLIENT_ID;
+        const clientId = env.GITHUB_CLIENT_ID;
 
         const github =
           Option.isSome(githubSecret) && clientId !== undefined
@@ -481,9 +375,9 @@ export default class Api extends Cloudflare.Worker<Api>()(
           baseURL: origin,
           trustedOrigins: [origin],
           github,
-          groups: authEnvironment.GROUP_LIMITS,
-          bootstrapOwnerEmail: authEnvironment.BOOTSTRAP_OWNER_EMAIL,
-          identityCeilings: authEnvironment.IDENTITY_CEILINGS,
+          groups: env.GROUP_LIMITS,
+          bootstrapOwnerEmail: env.BOOTSTRAP_OWNER_EMAIL,
+          identityCeilings: env.IDENTITY_CEILINGS,
         };
       }),
     );
@@ -491,7 +385,8 @@ export default class Api extends Cloudflare.Worker<Api>()(
     // D1 and KV bindings resolve per request (see @repo/db's README).
     const databaseLayer = DatabaseLive.pipe(Layer.provide(Layer.effect(D1Client, d1.raw)));
 
-    const capabilities = authEnvironment.CAPABILITIES ?? (yield* DeploymentCapabilities);
+    // Bindings are absent while Alchemy plans; fall back to the build-time report.
+    const capabilities = env.CAPABILITIES ?? (yield* DeploymentCapabilities);
 
     if (capabilities === undefined)
       return yield* Effect.die(new Error("Missing deployment capabilities"));
@@ -503,13 +398,10 @@ export default class Api extends Cloudflare.Worker<Api>()(
 
     const basinAnalyticsEnabled =
       capabilities.analytics.enabled &&
-      Boolean(authEnvironment.ANALYTICS_SQL_BUCKET) &&
+      Boolean(env.ANALYTICS_SQL_BUCKET) &&
       Option.isSome(cacheEventsWriter) &&
       Option.isSome(artifactOpsWriter);
-    const samplingLayer = Layer.succeed(
-      AnalyticsSampling,
-      authEnvironment.ANALYTICS_SAMPLE_RATES ?? {},
-    );
+    const samplingLayer = Layer.succeed(AnalyticsSampling, env.ANALYTICS_SAMPLE_RATES);
     const analyticsLayer =
       basinAnalyticsEnabled && Option.isSome(cacheEventsWriter)
         ? AnalyticsEmitterBasin.pipe(
@@ -602,15 +494,15 @@ export default class Api extends Cloudflare.Worker<Api>()(
     const analyticsSqlLayer =
       basinAnalyticsEnabled &&
       Option.isSome(auditSqlSecret) &&
-      authEnvironment.ANALYTICS_SQL_ACCOUNT &&
-      authEnvironment.ANALYTICS_SQL_BUCKET
+      env.ANALYTICS_SQL_ACCOUNT &&
+      env.ANALYTICS_SQL_BUCKET
         ? BasinSqlClientLive.pipe(
             Layer.provide(
               Layer.effect(
                 BasinSqlConfig,
                 Effect.map(auditSqlSecret.value, (token) => ({
-                  accountId: authEnvironment.ANALYTICS_SQL_ACCOUNT!,
-                  bucket: authEnvironment.ANALYTICS_SQL_BUCKET!,
+                  accountId: env.ANALYTICS_SQL_ACCOUNT!,
+                  bucket: env.ANALYTICS_SQL_BUCKET!,
                   token,
                 })),
               ),
@@ -708,7 +600,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
     const mailerLayer =
       capabilities.workersPlan === "local"
         ? MailerConsole
-        : capabilities.emailSending.enabled && authEnvironment.EMAIL_FROM
+        : capabilities.emailSending.enabled && env.EMAIL_FROM
           ? MailerLive.pipe(
               Layer.provide(
                 Layer.effect(
@@ -717,7 +609,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
                     const binding = yield* email.raw;
 
                     return {
-                      from: authEnvironment.EMAIL_FROM ?? "",
+                      from: env.EMAIL_FROM ?? "",
                       send: (message) => Effect.tryPromise(() => binding.send(message)),
                     };
                   }),
@@ -773,10 +665,10 @@ export default class Api extends Cloudflare.Worker<Api>()(
     );
 
     const limitsLayer = Layer.succeed(ProjectLimits, {
-      retentionDays: authEnvironment.PROJECT_RETENTION_DAYS ?? 30,
-      maintenanceRetentionDays: authEnvironment.MAINTENANCE_RETENTION_DAYS,
+      retentionDays: env.PROJECT_RETENTION_DAYS,
+      maintenanceRetentionDays: env.MAINTENANCE_RETENTION_DAYS,
       maxArtifactBytes: Math.min(
-        authEnvironment.MAX_ARTIFACT_BYTES ?? 10_000_000_000,
+        env.MAX_ARTIFACT_BYTES,
         MULTIPART_PART_BYTES * MAX_MULTIPART_PARTS,
       ),
     });
@@ -797,7 +689,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
           Layer.provide(authorizationAuditBackgroundLayer),
         ),
       ),
-      Layer.provide(Layer.succeed(AuthorizationCeilings, authEnvironment.IDENTITY_CEILINGS ?? {})),
+      Layer.provide(Layer.succeed(AuthorizationCeilings, env.IDENTITY_CEILINGS)),
     );
 
     const verifierLayer = CacheTokenVerifierLive.pipe(
@@ -821,10 +713,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
             const context = yield* Effect.context<RuntimeContext>();
 
             return {
-              stage: JSON.stringify([
-                yield* CanonicalOrigin,
-                authEnvironment.RATE_LIMIT_STAGE ?? "default",
-              ]),
+              stage: JSON.stringify([yield* CanonicalOrigin, env.RATE_LIMIT_STAGE]),
               limit: (key, bucket) => {
                 const binding = rateBindings.find(
                   (entry) => entry.limit === bucket.limit && entry.period === bucket.period,
@@ -888,7 +777,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
             verifierLayer,
             ApiKeyVerifierLive.pipe(Layer.provide(authLayer)),
             Layer.succeed(LegacyCredentialConfig, {
-              enabled: authEnvironment.LEGACY_TOKEN_ENABLED === "true",
+              enabled: env.LEGACY_TOKEN_ENABLED,
               token,
             }),
           ),
@@ -897,13 +786,11 @@ export default class Api extends Cloudflare.Worker<Api>()(
 
       InstanceSettingsRepoLive,
       limitsLayer,
-      Layer.succeed(AuthorizationCeilings, authEnvironment.IDENTITY_CEILINGS ?? {}),
+      Layer.succeed(AuthorizationCeilings, env.IDENTITY_CEILINGS),
     ).pipe(Layer.provideMerge(databaseLayer));
 
     const retentionRulesLayer =
-      Option.isSome(lifecycleToken) &&
-      authEnvironment.R2_LIFECYCLE_ACCOUNT_ID &&
-      authEnvironment.R2_LIFECYCLE_BUCKET
+      Option.isSome(lifecycleToken) && env.R2_LIFECYCLE_ACCOUNT_ID && env.R2_LIFECYCLE_BUCKET
         ? Layer.effect(
             ProjectRetentionRules,
             Effect.map(lifecycleToken.value.raw, (secret) => ({
@@ -911,12 +798,12 @@ export default class Api extends Cloudflare.Worker<Api>()(
                 Effect.gen(function* () {
                   const token = yield* Effect.tryPromise(() => secret.get());
                   const mutate = coordinator.getByName(
-                    `lifecycle:${authEnvironment.R2_LIFECYCLE_ACCOUNT_ID}:${authEnvironment.R2_LIFECYCLE_BUCKET}`,
+                    `lifecycle:${env.R2_LIFECYCLE_ACCOUNT_ID}:${env.R2_LIFECYCLE_BUCKET}`,
                   ).mutateLifecycle!;
                   return yield* mutate({
-                    accountId: authEnvironment.R2_LIFECYCLE_ACCOUNT_ID!,
-                    bucketName: authEnvironment.R2_LIFECYCLE_BUCKET!,
-                    jurisdiction: authEnvironment.R2_LIFECYCLE_JURISDICTION,
+                    accountId: env.R2_LIFECYCLE_ACCOUNT_ID!,
+                    bucketName: env.R2_LIFECYCLE_BUCKET!,
+                    jurisdiction: env.R2_LIFECYCLE_JURISDICTION,
                     token,
                     projectId,
                     prefix,
@@ -927,11 +814,11 @@ export default class Api extends Cloudflare.Worker<Api>()(
                 Effect.gen(function* () {
                   const token = yield* Effect.tryPromise(() => secret.get());
                   const ok = yield* coordinator.getByName(
-                    `lifecycle:${authEnvironment.R2_LIFECYCLE_ACCOUNT_ID}:${authEnvironment.R2_LIFECYCLE_BUCKET}`,
+                    `lifecycle:${env.R2_LIFECYCLE_ACCOUNT_ID}:${env.R2_LIFECYCLE_BUCKET}`,
                   ).mutateLifecycle!({
-                    accountId: authEnvironment.R2_LIFECYCLE_ACCOUNT_ID!,
-                    bucketName: authEnvironment.R2_LIFECYCLE_BUCKET!,
-                    jurisdiction: authEnvironment.R2_LIFECYCLE_JURISDICTION,
+                    accountId: env.R2_LIFECYCLE_ACCOUNT_ID!,
+                    bucketName: env.R2_LIFECYCLE_BUCKET!,
+                    jurisdiction: env.R2_LIFECYCLE_JURISDICTION,
                     token,
                     projectId,
                   });
@@ -949,7 +836,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
           InstanceSettingsRepoLive,
           limitsLayer,
           retentionRulesLayer,
-          Layer.succeed(AuthorizationCeilings, authEnvironment.IDENTITY_CEILINGS ?? {}),
+          Layer.succeed(AuthorizationCeilings, env.IDENTITY_CEILINGS),
           Layer.effect(
             ProjectStorage,
             Effect.gen(function* () {
@@ -1018,7 +905,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
           authLayer,
           authorizationLayer,
           InstanceSettingsRepoLive,
-          Layer.succeed(AuthorizationCeilings, authEnvironment.IDENTITY_CEILINGS ?? {}),
+          Layer.succeed(AuthorizationCeilings, env.IDENTITY_CEILINGS),
         ),
       ),
       Effect.provide(databaseLayer),
@@ -1041,7 +928,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
               return {
                 storageBytes: (org: string) =>
                   settings
-                    .policy(org, authEnvironment.IDENTITY_CEILINGS ?? {})
+                    .policy(org, env.IDENTITY_CEILINGS)
                     .pipe(Effect.map((policy) => policy.quotaBytes)),
               };
             }),
@@ -1057,7 +944,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
           authLayer,
           authorizationLayer,
           InstanceSettingsRepoLive,
-          Layer.succeed(AuthorizationCeilings, authEnvironment.IDENTITY_CEILINGS ?? {}),
+          Layer.succeed(AuthorizationCeilings, env.IDENTITY_CEILINGS),
         ),
       ),
       Effect.provide(databaseLayer),
@@ -1295,38 +1182,31 @@ export default class Api extends Cloudflare.Worker<Api>()(
               ),
             ),
       withinUploadQuota: (scope, hash, size, upload) =>
-        admitQuotaUpload(
-          scope,
-          hash,
-          size,
-          authEnvironment.MAX_DIRECT_UPLOAD_BYTES ?? 100_000_000,
-          upload,
-          {
-            head: (key) =>
-              bucket.head(key).pipe(
-                Effect.mapError(
-                  () =>
-                    new ApiError({
-                      status: 503,
-                      code: "quota_storage",
-                      message: "Upload accounting unavailable",
-                    }),
-                ),
+        admitQuotaUpload(scope, hash, size, env.MAX_DIRECT_UPLOAD_BYTES, upload, {
+          head: (key) =>
+            bucket.head(key).pipe(
+              Effect.mapError(
+                () =>
+                  new ApiError({
+                    status: 503,
+                    code: "quota_storage",
+                    message: "Upload accounting unavailable",
+                  }),
               ),
-            remove: (key) =>
-              bucket.delete(key).pipe(
-                Effect.asVoid,
-                Effect.mapError(
-                  () =>
-                    new ApiError({
-                      status: 503,
-                      code: "quota_storage",
-                      message: "Upload cleanup unavailable",
-                    }),
-                ),
+            ),
+          remove: (key) =>
+            bucket.delete(key).pipe(
+              Effect.asVoid,
+              Effect.mapError(
+                () =>
+                  new ApiError({
+                    status: 503,
+                    code: "quota_storage",
+                    message: "Upload cleanup unavailable",
+                  }),
               ),
-          },
-        ).pipe(Effect.provide(quotasLayer)),
+            ),
+        }).pipe(Effect.provide(quotasLayer)),
       uploadChunked: (key, body, options) =>
         Effect.flatMap(bucket.raw, (raw) => uploadChunked(raw, key, body, options)),
       multipart: (scope, recheck) =>
@@ -1451,9 +1331,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
       edgeCacheEnabled,
       cache: EdgeCache.createArtifactCache(edgeCacheEnabled),
       waitUntil: execution.waitUntil,
-      maxUploadBytes:
-        authEnvironment.MAX_DIRECT_UPLOAD_BYTES ??
-        (capabilities.directUploads.enabled ? 200_000_000 : 100_000_000),
+      maxUploadBytes: env.MAX_DIRECT_UPLOAD_BYTES,
       emitEvents: Effect.fn("Server.emitCacheEvents")(
         function* (team, events, scope) {
           const emitter = yield* AnalyticsEmitter;
@@ -1505,9 +1383,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
         Layer.mergeAll(
           FetchHttpClient.layer,
           ConfiguredIssuerRegistry.pipe(
-            Layer.provide(
-              Layer.succeed(CustomIssuerConfig, authEnvironment.OIDC_CUSTOM_ISSUERS ?? []),
-            ),
+            Layer.provide(Layer.succeed(CustomIssuerConfig, env.OIDC_CUSTOM_ISSUERS ?? [])),
           ),
           ReplayGuardLive,
           JwksCacheLive.pipe(Layer.provide(Layer.effect(KvNamespace, kv.raw))),
@@ -1515,7 +1391,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
             OidcVerifierConfig,
             Effect.gen(function* () {
               const settings = yield* InstanceSettingsRepo;
-              const policy = yield* settings.policy("", authEnvironment.IDENTITY_CEILINGS ?? {});
+              const policy = yield* settings.policy("", env.IDENTITY_CEILINGS);
               return {
                 allowedIssuers: policy.allowedOidcIssuers,
                 maxTokenAgeSeconds: 600,
@@ -1557,7 +1433,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
           authorizationLayer,
           databaseLayer,
           InstanceSettingsRepoLive.pipe(Layer.provide(databaseLayer)),
-          Layer.succeed(AuthorizationCeilings, authEnvironment.IDENTITY_CEILINGS ?? {}),
+          Layer.succeed(AuthorizationCeilings, env.IDENTITY_CEILINGS),
         ),
       ),
       Effect.provide(databaseLayer),
@@ -1597,7 +1473,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
             ProjectRepoLive,
             TrustPolicyRepoLive,
             InstanceSettingsRepoLive,
-            Layer.succeed(ExchangeConfig, authEnvironment.IDENTITY_CEILINGS ?? {}),
+            Layer.succeed(ExchangeConfig, env.IDENTITY_CEILINGS),
             Layer.effect(
               ExchangeRateLimiter,
               Effect.gen(function* () {
@@ -1664,16 +1540,10 @@ export default class Api extends Cloudflare.Worker<Api>()(
 
     const historyLayer = !capabilities.auditHistory.enabled
       ? AuditHistoryDisabled
-      : Option.isSome(auditSqlSecret) &&
-          authEnvironment.AUDIT_SQL_ACCOUNT &&
-          authEnvironment.AUDIT_SQL_BUCKET
+      : Option.isSome(auditSqlSecret) && env.AUDIT_SQL_ACCOUNT && env.AUDIT_SQL_BUCKET
         ? Layer.unwrap(
             Effect.map(auditSqlSecret.value, (secret) =>
-              basinAuditHistory(
-                authEnvironment.AUDIT_SQL_ACCOUNT!,
-                authEnvironment.AUDIT_SQL_BUCKET!,
-                secret,
-              ),
+              basinAuditHistory(env.AUDIT_SQL_ACCOUNT!, env.AUDIT_SQL_BUCKET!, secret),
             ),
           )
         : Layer.succeed(AuditHistory, {
@@ -1736,7 +1606,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
     );
     const report = capabilitiesRoute(
       capabilities,
-      authEnvironment.LEGACY_TOKEN_ENABLED === "true" ? token : undefined,
+      env.LEGACY_TOKEN_ENABLED ? token : undefined,
       authLayer,
     ).pipe(
       Effect.provide(rateLimitLayer),

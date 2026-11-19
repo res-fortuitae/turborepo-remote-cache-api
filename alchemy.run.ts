@@ -16,9 +16,9 @@ import {
 import * as Config from "effect/Config";
 import * as Option from "effect/Option";
 import { workerDomain } from "@repo/deploy-config";
-import { resolveDeployment } from "./apps/server/src/deployment.ts";
+import { resolveDeployment } from "./apps/server/src/config/deployment.ts";
 import { loadDeployConfig } from "./apps/server/scripts/config.ts";
-import { DeploymentCapabilities } from "./apps/server/src/capabilities.ts";
+import { DeploymentCapabilities } from "./apps/server/src/config/capabilities.ts";
 import Worker from "./apps/server/src/worker.ts";
 
 export default Alchemy.Stack(

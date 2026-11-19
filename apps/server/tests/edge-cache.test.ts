@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import * as Effect from "effect/Effect";
 import { createArtifactCache } from "../src/edge-cache.ts";
-import { resolveResidency } from "../src/residency.ts";
+import { resolveResidency } from "../src/config/residency.ts";
 
 import * as Redacted from "effect/Redacted";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";

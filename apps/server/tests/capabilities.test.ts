@@ -19,7 +19,7 @@ import * as Schema from "effect/Schema";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { capabilitiesRoute } from "../src/capabilities-route.ts";
-import { Capabilities, capabilityLayers } from "../src/capabilities.ts";
+import { Capabilities, capabilityLayers } from "../src/config/capabilities.ts";
 import { ApiError, artifactApi } from "../src/api.ts";
 import { createArtifactCache } from "../src/edge-cache.ts";
 import { memoryBucket } from "./support/in-process.ts";

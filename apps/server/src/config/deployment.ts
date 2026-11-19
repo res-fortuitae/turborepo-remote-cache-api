@@ -1,4 +1,4 @@
-import type { DeployConfig } from "./deploy-config.ts";
+import type { DeployConfig } from "@repo/deploy-config";
 import { resolveResidency } from "./residency.ts";
 
 /** A half-configured provider should fail planning, rather than silently disappear. */

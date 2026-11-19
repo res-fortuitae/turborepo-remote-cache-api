@@ -7,7 +7,7 @@ import { AuthConfig } from "@repo/deploy-config";
 import { Mailer } from "@repo/mailer";
 import { RateLimiterTest } from "@repo/ratelimit";
 import { Effect, Layer, Option, Redacted } from "effect";
-import { authStorageLayer, residencyFromEnvironment } from "../src/residency-storage.ts";
+import { authStorageLayer, residencyFromEnvironment } from "../src/config/residency-storage.ts";
 
 const ORIGIN = "http://localhost";
 

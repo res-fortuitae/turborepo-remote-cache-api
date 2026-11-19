@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { resolveResidency } from "../src/residency.ts";
+import { resolveResidency } from "../src/config/residency.ts";
 
 describe("deployment residency", () => {
   test("omitting jurisdiction preserves automatic placement and permits optional services", () => {
