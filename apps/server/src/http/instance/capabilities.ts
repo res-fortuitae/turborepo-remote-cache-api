@@ -6,7 +6,7 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { safeEqual } from "../cache/artifact-api.ts";
+import { safeEqual } from "../cache/authentication.ts";
 import { capabilitiesGuard, guardErrorResponse } from "../middleware/request-guards.ts";
 
 /** Same report for signed-in console users and bearer-authenticated doctor clients. */

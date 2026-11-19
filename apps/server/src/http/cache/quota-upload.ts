@@ -2,7 +2,8 @@ import { Quotas } from "@repo/artifacts";
 import { Effect } from "effect";
 import type * as Request from "effect/http/HttpServerRequest";
 import type * as Response from "effect/http/HttpServerResponse";
-import { ApiError, type ArtifactScope } from "./artifact-api.ts";
+import type { ArtifactScope } from "./dependencies.ts";
+import { ApiError } from "./responses.ts";
 
 export const admitQuotaUpload = <R>(
   scope: ArtifactScope,

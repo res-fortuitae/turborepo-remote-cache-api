@@ -23,7 +23,7 @@ import {
 } from "@repo/analytics";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import { type ArtifactScope } from "../http/cache/artifact-api.ts";
+import type { ArtifactScope } from "../http/cache/dependencies.ts";
 import type { WorkerBindings } from "../runtime/bindings.ts";
 import type { PlatformLayers } from "./platform.ts";
 

@@ -4,7 +4,8 @@ import type { ArtifactOperation } from "@repo/analytics";
 import { Clock, Effect, Schema, Stream } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
-import { ApiError, type ArtifactScope } from "./artifact-api.ts";
+import type { ArtifactScope } from "./dependencies.ts";
+import { ApiError } from "./responses.ts";
 
 export const isMultipartPath = (path: string) =>
   path === "/v8/x/uploads" || path.startsWith("/v8/x/uploads/");
