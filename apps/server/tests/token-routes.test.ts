@@ -111,3 +111,23 @@ test("the JWKS is public and never cached", async () => {
   expect(response.headers.get("cache-control")).toBe("no-store");
   expect(await response.json()).toEqual({ keys: [] });
 });
+
+test("request bodies are bounded before anything reads them: 24 KiB for the exchange, 16 KiB otherwise", async () => {
+  calls.exchange.length = 0;
+  calls.issue = 0;
+
+  const body = (bytes: number) => JSON.stringify({ padding: "x".repeat(bytes) });
+  const exchange = await send(
+    new Request("https://cache.example/oidc/exchange", { method: "POST", body: body(20_000) }),
+  );
+  const developer = await send(
+    new Request("https://cache.example/tokens/dev", { method: "POST", body: body(17_000) }),
+  );
+
+  // The exchange read its 20 KB body; the developer token body never reached the handler.
+  expect(exchange.status).toBe(403);
+  expect(calls.exchange).toHaveLength(1);
+  expect(developer.status).toBe(400);
+  expect(((await developer.json()) as { code: string }).code).toBe("bad_request");
+  expect(calls.issue).toBe(0);
+});
