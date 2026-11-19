@@ -1,6 +1,3 @@
-import { AnalyticsQueryLive } from "@repo/analytics";
-import { AuditReaderLive } from "@repo/audit";
-import { ProjectRepoLive } from "@repo/db";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
@@ -10,35 +7,12 @@ import * as Scope from "effect/Scope";
 import type { ServerLayers } from "../layers/index.ts";
 import { allowedMethods, apiRoutes, ServerApi } from "./api.ts";
 import type { HttpApi, HttpApiGroup } from "effect/http-api";
-import { analyticsGroup } from "./analytics/analytics.ts";
-import { auditGroup } from "./audit/audit.ts";
+import { apiGroups, extraRoutes } from "./groups.ts";
 import { makeLegacyRoutes } from "./legacy-routes.ts";
 import { withSecurityHeaders } from "./middleware/security-headers.ts";
 
 /** Path matching keeps the optional trailing slash every route has accepted. */
 const RouterConfig = Layer.succeed(HttpRouter.RouterConfig, { ignoreTrailingSlash: true });
-
-/** Each API group with the domain layers its handlers use. */
-const apiGroups = (layers: ServerLayers) =>
-  Layer.mergeAll(
-    auditGroup(
-      Layer.mergeAll(
-        layers.authLayer,
-        layers.authorizationLayer,
-        layers.auditLayer,
-        AuditReaderLive.pipe(Layer.provide(layers.historyLayer)),
-      ).pipe(Layer.provide(layers.databaseLayer)),
-    ),
-    analyticsGroup(
-      Layer.mergeAll(
-        layers.authLayer,
-        layers.authorizationLayer,
-        ProjectRepoLive,
-        AnalyticsQueryLive,
-        layers.drilldownLayer,
-      ).pipe(Layer.provide(layers.databaseLayer)),
-    ),
-  );
 
 /**
  * Answer a contract path requested with an unsupported method with 405, and
@@ -75,9 +49,12 @@ const fallback = <Id extends string, Groups extends HttpApiGroup.Constraint, E, 
  * both of which Alchemy provides to `fetch`.
  */
 export const makeHttpApp = (layers: ServerLayers) =>
-  serveRoutes(apiApp(ServerApi, apiGroups(layers), makeLegacyRoutes(layers))).pipe(
-    Effect.map(Effect.provide(layers.originLayer)),
-  );
+  serveRoutes(
+    Layer.mergeAll(
+      apiApp(ServerApi, apiGroups(layers), makeLegacyRoutes(layers)),
+      extraRoutes(layers),
+    ),
+  ).pipe(Effect.map(Effect.provide(layers.originLayer)));
 
 /** An API's routes, then the 405 rule, then `legacy` for every other request. */
 export const apiApp = <Id extends string, Groups extends HttpApiGroup.Constraint, E, R, LE, LR>(

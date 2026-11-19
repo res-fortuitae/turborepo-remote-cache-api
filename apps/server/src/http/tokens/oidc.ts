@@ -1,9 +1,13 @@
-import { ExchangeResponse } from "@repo/api-spec";
+import { Api, ExchangeResponse } from "@repo/api-spec";
 import { CacheTokenVerifier } from "@repo/credentials";
 import { OidcExchange } from "@repo/oidc";
+import type { RateLimiter } from "@repo/ratelimit";
 import { Effect, Layer, Schema, Stream } from "effect";
+import { HttpApiBuilder } from "effect/http-api";
+import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import { guardErrorResponse, oidcExchangeGuard } from "../middleware/request-guards.ts";
 
 const encode = Schema.encodeEffect(ExchangeResponse);
 const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json));
@@ -99,3 +103,45 @@ export const oidcRoute = <E, R>(layer: Layer.Layer<OidcExchange, E, R>) =>
       ),
     ),
   );
+
+/** The exchange behind its per-IP limit, which runs before the request body is read. */
+const guardedExchange = <E, R, LR>(
+  layer: Layer.Layer<OidcExchange, E, R>,
+  rateLimit: Layer.Layer<RateLimiter, never, LR>,
+) =>
+  Effect.gen(function* () {
+    const guard = yield* oidcExchangeGuard.pipe(Effect.provide(rateLimit), Effect.result);
+
+    if (guard._tag === "Failure") return yield* guardErrorResponse(guard.failure);
+
+    return yield* oidcRoute(layer);
+  }).pipe(
+    // Serializing these fixed response bodies cannot fail.
+    Effect.orDie,
+  );
+
+/**
+ * The OIDC exchange, served for the contract's `/oidc/exchange` and the
+ * `/api/oidc/exchange` alias.
+ *
+ * The handler reads the raw body itself: it bounds the bytes while streaming,
+ * binds DPoP proofs to the requested path, and keeps the error bodies and
+ * `retry-after` headers released clients rely on.
+ */
+export const oidcRoutes = <E, R, LR>(
+  layer: Layer.Layer<OidcExchange, E, R>,
+  rateLimit: Layer.Layer<RateLimiter, never, LR>,
+) => {
+  const exchange = guardedExchange(layer, rateLimit);
+
+  return {
+    group: HttpApiBuilder.group(Api, "oidc", (handlers) =>
+      handlers.handleRaw("exchange", () => exchange),
+    ),
+    alias: HttpRouter.add("*", "/api/oidc/exchange", exchange),
+  };
+};
+
+/** The public keys that verify cache tokens, at the standard well-known path. */
+export const jwksRoute = <E, R>(layer: Layer.Layer<CacheTokenVerifier, E, R>) =>
+  HttpRouter.add("*", "/.well-known/jwks.json", cacheTokenJwksRoute(layer));

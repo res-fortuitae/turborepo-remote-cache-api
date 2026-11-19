@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { CacheScope, Id, Timestamp } from "./common.ts";
+import { ApiAuthorization } from "./authorization.ts";
 import { ApiErrors } from "./http-errors.ts";
 
 export const ExchangeRequest = Schema.Struct({
@@ -26,14 +27,16 @@ export const ExchangeResponse = Schema.Struct({
   ),
 });
 
-export const OidcApi = HttpApiGroup.make("oidc").add(
-  HttpApiEndpoint.post("exchange", "/oidc/exchange", {
-    headers: ExchangeHeaders,
-    payload: ExchangeRequest,
-    success: ExchangeResponse,
-    error: ApiErrors,
-  }),
-);
+export const OidcApi = HttpApiGroup.make("oidc")
+  .add(
+    HttpApiEndpoint.post("exchange", "/oidc/exchange", {
+      headers: ExchangeHeaders,
+      payload: ExchangeRequest,
+      success: ExchangeResponse,
+      error: ApiErrors,
+    }),
+  )
+  .middleware(ApiAuthorization);
 
 export type ExchangeRequest = typeof ExchangeRequest.Type;
 
@@ -53,10 +56,12 @@ export const DeveloperTokenRequest = Schema.Struct({
     ),
   ),
 });
-export const DeveloperTokenApi = HttpApiGroup.make("developerTokens").add(
-  HttpApiEndpoint.post("issue", "/tokens/dev", {
-    payload: DeveloperTokenRequest,
-    success: ExchangeResponse,
-    error: ApiErrors,
-  }),
-);
+export const DeveloperTokenApi = HttpApiGroup.make("developerTokens")
+  .add(
+    HttpApiEndpoint.post("issue", "/tokens/dev", {
+      payload: DeveloperTokenRequest,
+      success: ExchangeResponse,
+      error: ApiErrors,
+    }),
+  )
+  .middleware(ApiAuthorization);

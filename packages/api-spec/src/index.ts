@@ -16,7 +16,7 @@ export * from "./audit.ts";
 
 import { HttpApi } from "effect/http-api";
 import { CacheApi } from "./cache.ts";
-import { OidcApi } from "./oidc.ts";
+import { DeveloperTokenApi, OidcApi } from "./oidc.ts";
 import { AdminApi } from "./admin.ts";
 import { AnalyticsApi } from "./analytics.ts";
 import { AuditApi } from "./audit.ts";
@@ -24,6 +24,7 @@ import { AuditApi } from "./audit.ts";
 export const Api = HttpApi.make("RemoteCache").add(
   CacheApi,
   OidcApi,
+  DeveloperTokenApi,
   AdminApi,
   AnalyticsApi,
   AuditApi,

@@ -6,6 +6,7 @@ import { makeIdentityLayers } from "./identity.ts";
 import { makeNotificationLayers } from "./notifications.ts";
 import { makePlatformLayers } from "./platform.ts";
 import { makeStorageLayers } from "./storage.ts";
+import { makeTokenLayers } from "./tokens.ts";
 
 /**
  * Compose every domain layer the Worker serves, in dependency order.
@@ -28,6 +29,7 @@ export const makeServerLayers = Effect.gen(function* () {
     ...analytics,
     ...identity,
   });
+  const tokens = makeTokenLayers({ ...bindings, ...platform, ...audit, ...identity, ...storage });
 
   return {
     ...bindings,
@@ -37,6 +39,7 @@ export const makeServerLayers = Effect.gen(function* () {
     ...analytics,
     ...identity,
     ...storage,
+    ...tokens,
   };
 });
 

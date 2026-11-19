@@ -1,6 +1,8 @@
+import { Api } from "@repo/api-spec";
 import { ExchangeResponse } from "@repo/shared";
 import { DeveloperTokens } from "@repo/credentials";
 import { Effect, Layer, Schema } from "effect";
+import { HttpApiBuilder } from "effect/http-api";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { readManagementJson } from "../admin/projects.ts";
@@ -37,3 +39,18 @@ export const developerTokenRoute = <E, R>(layer: Layer.Layer<DeveloperTokens, E,
       ),
     ),
   );
+
+/**
+ * Developer tokens for signed-in users.
+ *
+ * The handler reads the raw body to keep its 16 KiB bound and the
+ * `{ code }` error bodies and `retry-after` headers clients rely on.
+ */
+export const developerTokensGroup = <E, R>(layer: Layer.Layer<DeveloperTokens, E, R>) => {
+  // Serializing these fixed response bodies cannot fail.
+  const issue = developerTokenRoute(layer).pipe(Effect.orDie);
+
+  return HttpApiBuilder.group(Api, "developerTokens", (handlers) =>
+    handlers.handleRaw("issue", () => issue),
+  );
+};

@@ -174,7 +174,14 @@ describe("transport schemas", () => {
 
 test("OpenAPI contains all groups, Turbo methods/statuses and export media types", () => {
   const spec = OpenApi.fromApi(Api);
-  expect(Object.keys(Api.groups)).toEqual(["cache", "oidc", "admin", "analytics", "audit"]);
+  expect(Object.keys(Api.groups)).toEqual([
+    "cache",
+    "oidc",
+    "developerTokens",
+    "admin",
+    "analytics",
+    "audit",
+  ]);
   expect(spec.paths["/v8/artifacts/{hash}"]?.put?.responses?.["202"]).toBeDefined();
   expect(spec.paths["/v8/artifacts/{hash}"]?.head?.responses?.["200"]?.content).toBeUndefined();
   expect(
@@ -191,7 +198,13 @@ test("OpenAPI contains all groups, Turbo methods/statuses and export media types
     ],
   ).toBeDefined();
 
-  for (const group of [Api.groups.admin, Api.groups.analytics, Api.groups.audit]) {
+  for (const group of [
+    Api.groups.oidc,
+    Api.groups.developerTokens,
+    Api.groups.admin,
+    Api.groups.analytics,
+    Api.groups.audit,
+  ]) {
     for (const endpoint of Object.values(group.endpoints)) {
       expect(endpoint.middlewares.has(ApiAuthorization)).toBe(true);
     }
@@ -303,7 +316,12 @@ test("HttpApiBuilder and HttpApiClient round-trip OIDC and tagged failures in me
 
       expect(error).toBeInstanceOf(Forbidden);
       expect(error._tag).toBe("Forbidden");
-    }).pipe(Effect.provide(live), Effect.provide(HttpServer.layerServices), Effect.scoped),
+    }).pipe(
+      Effect.provide(live),
+      Effect.provide(Layer.succeed(ApiAuthorization, (handler) => handler)),
+      Effect.provide(HttpServer.layerServices),
+      Effect.scoped,
+    ),
   );
 });
 
