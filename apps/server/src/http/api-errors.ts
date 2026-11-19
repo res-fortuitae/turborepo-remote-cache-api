@@ -11,6 +11,7 @@ import {
 import { AuthError, Unauthenticated } from "@repo/auth";
 import { AuthzError } from "@repo/authz";
 import * as Effect from "effect/Effect";
+import type * as Layer from "effect/Layer";
 
 /** Failures from the Auth and Authorization services, shared by every API route. */
 type SharedFailure = Unauthenticated | AuthError | AuthzError;
@@ -80,14 +81,68 @@ const isContractError = (error: unknown): error is ContractError =>
   contractErrors.some((Class) => error instanceof Class);
 
 /**
- * Report every remaining failure as a 503 with `message`.
+ * Report every remaining failure as `fallback`, logging what it hides.
  *
  * Apply last, after `apiErrors` and after providing the route's layers, so a
- * dependency outage becomes "unavailable" while contract errors pass through.
+ * dependency outage or bug becomes a fixed response while contract errors
+ * pass through.
  */
-export const orUnavailable =
-  (message: string) =>
+const orContractError =
+  (fallback: () => ContractError) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, ContractError, R> =>
-    Effect.mapError(effect, (error) =>
-      isContractError(error) ? error : new ServiceUnavailable({ message }),
+    effect.pipe(
+      Effect.tapError((error) =>
+        isContractError(error) ? Effect.void : Effect.logError("API request failed", error),
+      ),
+      Effect.mapError((error) => (isContractError(error) ? error : fallback())),
+    );
+
+/** Report every remaining failure as a 503 with `message`; see `orContractError`. */
+export const orUnavailable = (message: string) =>
+  orContractError(() => new ServiceUnavailable({ message }));
+
+/** Report every remaining failure as a 500 with `message`; see `orContractError`. */
+export const orInternalError = (message: string) =>
+  orContractError(() => new InternalError({ message }));
+
+/**
+ * Drop `undefined` fields from plain objects and arrays, deeply.
+ *
+ * The HttpApi JSON codec writes an explicitly undefined optional field as
+ * `null`; clients decoding responses with the plain contract schemas expect
+ * the field to be absent, as `JSON.stringify` leaves it.
+ */
+const withoutUndefined = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(withoutUndefined);
+
+  if (value === null || typeof value !== "object") return value;
+
+  const prototype = Object.getPrototypeOf(value);
+
+  if (prototype !== Object.prototype && prototype !== null) return value;
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, field]) => field !== undefined)
+      .map(([key, field]) => [key, withoutUndefined(field)]),
+  );
+};
+
+/**
+ * Build a group's handler wrapper: run a handler with `layer`, translate auth
+ * failures (`apiErrors`), report anything else with `fallback`, and send
+ * results without undefined fields.
+ */
+export const apiHandler =
+  <ROut, LE, LR>(
+    layer: Layer.Layer<ROut, LE, LR>,
+    fallback: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, ContractError, R>,
+  ) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    effect.pipe(
+      // SAFETY: removing undefined fields keeps every value the contract type allows.
+      Effect.map((result) => withoutUndefined(result) as A),
+      apiErrors,
+      Effect.provide(layer),
+      fallback,
     );

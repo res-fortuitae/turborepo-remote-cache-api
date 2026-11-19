@@ -5,6 +5,7 @@ import {
   CiProvider,
   Id,
   NonNegativeInteger,
+  PaginationParams,
   PaginationQuery,
   PositiveInteger,
   ProjectRole,
@@ -275,7 +276,7 @@ export const AdminApi = HttpApiGroup.make("admin")
   .add(
     HttpApiEndpoint.get("listProjects", "/orgs/:id/projects", {
       params: OrgParams,
-      query: PaginationQuery,
+      query: PaginationParams,
       success: ProjectList,
       error: ApiErrors,
     }),

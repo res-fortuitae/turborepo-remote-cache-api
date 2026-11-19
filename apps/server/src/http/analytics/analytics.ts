@@ -10,7 +10,7 @@ import { ProjectRepo } from "@repo/db";
 import { Effect, Layer } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
-import { apiErrors, orUnavailable } from "../api-errors.ts";
+import { apiHandler, orUnavailable } from "../api-errors.ts";
 
 /** What a request reads: the whole instance, an org, or one project of an org. */
 type Scope =
@@ -101,12 +101,7 @@ export const analyticsGroup = <E, R>(
   >,
 ) =>
   HttpApiBuilder.group(Api, "analytics", (handlers) => {
-    const serve = <A, E2, R2>(effect: Effect.Effect<A, E2, R2>) =>
-      effect.pipe(
-        apiErrors,
-        Effect.provide(layer),
-        orUnavailable("Analytics unavailable; retry later"),
-      );
+    const serve = apiHandler(layer, orUnavailable("Analytics unavailable; retry later"));
 
     return handlers
       .handle("instance", ({ request, query }) =>

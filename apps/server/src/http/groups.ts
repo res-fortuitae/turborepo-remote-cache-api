@@ -11,6 +11,7 @@ import * as Effect from "effect/Effect";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import type { ServerLayers } from "../layers/index.ts";
+import { projectsGroup } from "./admin/projects.ts";
 import { analyticsGroup } from "./analytics/analytics.ts";
 import { auditGroup } from "./audit/audit.ts";
 import { developerTokensGroup } from "./tokens/developer-tokens.ts";
@@ -43,6 +44,7 @@ export const apiGroups = (layers: ServerLayers) =>
     oidcRoutes(layers.oidcExchangeLayer, layers.rateLimitLayer).group,
     developerTokensGroup(layers.developerTokensLayer),
     instanceGroup(instanceHandlers(layers)),
+    projectsGroup(Layer.mergeAll(layers.authLayer, layers.projectsLayer)),
   );
 
 /** The instance handlers: health probes, the capability report and the self-test. */

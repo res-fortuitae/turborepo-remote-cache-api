@@ -7,7 +7,7 @@ import { Effect, Layer, Stream } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { apiErrors, orUnavailable } from "../api-errors.ts";
+import { apiHandler, orUnavailable } from "../api-errors.ts";
 
 type Format = "csv" | "jsonl";
 
@@ -126,9 +126,9 @@ export const auditGroup = <E, R>(
   layer: Layer.Layer<Auth | Authorization | AuditReader | AuditLog, E, R>,
 ) =>
   HttpApiBuilder.group(Api, "audit", (handlers) => {
-    const serve = <A, E2, R2>(effect: Effect.Effect<A, E2, R2>) =>
-      // History is optional infrastructure: its failures are an outage, not a bad request.
-      effect.pipe(apiErrors, Effect.provide(layer), orUnavailable("Audit unavailable"));
+    // History is optional infrastructure: its failures are an outage, not a bad request.
+    // History is optional infrastructure: its failures are an outage, not a bad request.
+    const serve = apiHandler(layer, orUnavailable("Audit unavailable"));
 
     return handlers
       .handle("org", ({ request, params, query }) => serve(readPage(request, params.id, query)))

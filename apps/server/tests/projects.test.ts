@@ -5,6 +5,7 @@ import { AuthTest } from "@repo/auth/testing";
 import { Database, schema } from "@repo/db";
 import { CanonicalOrigin } from "@repo/deploy-config";
 import {
+  AdminApi,
   Project,
   ProjectList,
   ProjectStorage,
@@ -15,9 +16,9 @@ import {
 import { Projects } from "@repo/projects";
 import { ProjectsTest } from "@repo/projects/testing";
 import { Effect, Layer, Schema } from "effect";
-import * as HttpServerRequest from "effect/http/HttpServerRequest";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { isProjectsPath, projectsRoute } from "../src/http/admin/projects.ts";
+import { projectsGroup } from "../src/http/admin/projects.ts";
+import { apiClient } from "./support/http-api.ts";
+import { HttpApi } from "effect/http-api";
 
 const decodeProject = Schema.decodeUnknownSync(Project);
 const decodePage = Schema.decodeUnknownSync(ProjectList);
@@ -86,29 +87,23 @@ const scenario = (
       ]);
       const signed = yield* Effect.promise(() => cookie(token));
 
-      const handler = projectsRoute(
-        Layer.mergeAll(Layer.succeed(Auth, auth), Layer.succeed(Projects, projects)),
+      const client = yield* apiClient(
+        HttpApi.make("RemoteCache").add(AdminApi),
+        projectsGroup(Layer.mergeAll(Layer.succeed(Auth, auth), Layer.succeed(Projects, projects))),
       );
 
       const serve: Serve = (path, options = {}) =>
-        handler.pipe(
-          Effect.provideService(
-            HttpServerRequest.HttpServerRequest,
-            HttpServerRequest.fromWeb(
-              new Request(`http://localhost${path}`, {
-                method: options.method ?? "GET",
-                headers: {
-                  cookie: options.anonymous ? "" : signed,
-                  origin: options.origin ?? "http://localhost",
-                  "content-type": "application/json",
-                },
-                body: options.rawBody ?? (options.body ? JSON.stringify(options.body) : undefined),
-              }),
-            ),
-          ),
-          Effect.provideService(CanonicalOrigin, "http://localhost"),
-          Effect.map(HttpServerResponse.toWeb),
-        );
+        client(
+          new Request(`http://localhost${path}`, {
+            method: options.method ?? "GET",
+            headers: {
+              cookie: options.anonymous ? "" : signed,
+              origin: options.origin ?? "http://localhost",
+              "content-type": "application/json",
+            },
+            body: options.rawBody ?? (options.body ? JSON.stringify(options.body) : undefined),
+          }),
+        ).pipe(Effect.provideService(CanonicalOrigin, "http://localhost"));
 
       yield* task(serve);
     }).pipe(Effect.provide(Layer.mergeAll(AuthTest, ProjectsTest))),
@@ -117,10 +112,6 @@ const scenario = (
 test("project routes match the shared contract and serialize project lifecycle responses", () =>
   scenario((serve) =>
     Effect.gen(function* () {
-      expect(isProjectsPath("/orgs/org/projects")).toBe(true);
-      expect(isProjectsPath("/projects/p")).toBe(true);
-      expect(isProjectsPath("/projects/p/grants")).toBe(true);
-
       const createdResponse = yield* serve("/orgs/org/projects", {
         method: "POST",
         body: { slug: "cache", name: "Cache" },
@@ -171,8 +162,6 @@ test("storage route reports ledger totals and the first cache hit as ISO timesta
         ),
       );
       const storagePath = `/projects/${created.id}/storage`;
-
-      expect(isProjectsPath(storagePath)).toBe(true);
       expect(created.firstHitAt).toBeNull();
       const empty = decodeStorage(yield* json(yield* serve(storagePath)));
 
@@ -291,7 +280,6 @@ test("trust policy routes enforce contract, session, origin, validation and proj
 
       const project = decodeProject(yield* Effect.promise(() => response.json()));
       const path = `/projects/${project.id}/trust-policies`;
-      expect(isProjectsPath(path)).toBe(true);
 
       const body = {
         provider: "github",
@@ -452,7 +440,9 @@ test("device sessions can discover projects for CLI linking but cannot manage ac
             body: { name: "Blocked", slug: "blocked" },
           })).status,
         ).toBe(401);
-        expect((yield* serve("/projects/p", { method: "DELETE" })).status).toBe(401);
+        expect(
+          (yield* serve("/projects/p", { method: "DELETE", body: { confirmation: "p" } })).status,
+        ).toBe(401);
       }),
     "device_cli-session",
   ));

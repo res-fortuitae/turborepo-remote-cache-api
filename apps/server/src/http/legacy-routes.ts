@@ -5,7 +5,6 @@ import { purgeRoute, purgePath } from "./admin/purge.ts";
 import * as Effect from "effect/Effect";
 import { ProjectRepoLive, InstanceSettingsRepoLive } from "@repo/db";
 import { AuthorizationCeilings } from "@repo/authz";
-import { isProjectsPath, projectsRoute } from "./admin/projects.ts";
 import * as Layer from "effect/Layer";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
@@ -26,7 +25,6 @@ export const makeLegacyRoutes = (layers: ServerLayers) => {
     anomaliesLayer,
     quotasLayer,
     incidentLayer,
-    projectsLayer,
   } = layers;
 
   const anomalySettings = anomaliesRoute.pipe(
@@ -75,8 +73,6 @@ export const makeLegacyRoutes = (layers: ServerLayers) => {
 
   const auth = authRoute(authLayer);
 
-  const projects = projectsRoute(Layer.mergeAll(authLayer, projectsLayer));
-
   const signingSettings = artifactSigningRoute.pipe(
     Effect.provide(
       Layer.mergeAll(
@@ -102,8 +98,6 @@ export const makeLegacyRoutes = (layers: ServerLayers) => {
     if (signingPath.test(pathname)) return yield* signingSettings;
 
     if (purgePath.test(pathname)) return yield* purge;
-
-    if (isProjectsPath(pathname)) return yield* projects;
 
     return yield* isAuthPath(pathname) ? auth : artifacts;
   });
