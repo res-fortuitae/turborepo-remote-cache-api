@@ -6,7 +6,7 @@ import type { AuthSettings } from "@repo/deploy-config";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { and, eq, gt } from "drizzle-orm";
 import * as Effect from "effect/Effect";
-import { readInstancePolicy } from "./instance.ts";
+import { readInstancePolicy } from "./instance/policy.ts";
 import { requirePasskeyProof } from "./passkey-proof.ts";
 
 export const passkeyPlugins = (

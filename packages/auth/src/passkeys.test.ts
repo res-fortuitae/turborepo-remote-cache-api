@@ -5,7 +5,7 @@ import { isoCBOR } from "@simplewebauthn/server/helpers";
 import { Database, schema } from "@repo/db";
 import { defaultInstancePolicy } from "@repo/deploy-config";
 import { Effect, Schema } from "effect";
-import { Auth } from "./auth.ts";
+import { Auth } from "./auth/service.ts";
 import { AuthTest } from "./testing.ts";
 
 const options = Schema.decodeUnknownSync(Schema.Struct({ challenge: Schema.String }));

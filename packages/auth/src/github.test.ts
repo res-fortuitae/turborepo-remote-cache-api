@@ -10,7 +10,8 @@ import { MailerNoop } from "@repo/mailer";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Redacted, Schema } from "effect";
 import { createEmulator, type Emulator } from "emulate";
-import { Auth, AuthLive } from "./auth.ts";
+import { Auth } from "./auth/service.ts";
+import { AuthLive } from "./auth/live.ts";
 
 const ORIGIN = "https://cache.test";
 const CLIENT_ID = "emulate-github-client";

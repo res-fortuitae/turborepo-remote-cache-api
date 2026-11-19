@@ -3,7 +3,7 @@ import { Database, schema } from "@repo/db";
 import { getAuthTables } from "better-auth/db";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, Redacted } from "effect";
-import { Auth, AuthError, Unauthenticated } from "./auth.ts";
+import { Auth, AuthError, Unauthenticated } from "./auth/service.ts";
 import { makeBetterAuth } from "./options.ts";
 import { SecondaryStorage, SecondaryStorageTest } from "./secondary-storage.ts";
 import { AuthTest } from "./testing.ts";

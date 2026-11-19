@@ -4,7 +4,7 @@ import { Database, schema } from "@repo/db";
 import { Effect, Schema } from "effect";
 import { eq } from "drizzle-orm";
 import { defaultInstancePolicy } from "@repo/deploy-config";
-import { Auth } from "./auth.ts";
+import { Auth } from "./auth/service.ts";
 import { AuthTest } from "./testing.ts";
 
 const decodePolicyResponse = Schema.decodeUnknownSync(

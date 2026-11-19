@@ -3,7 +3,7 @@ import { defaultInstancePolicy } from "@repo/deploy-config";
 import { expect, test } from "bun:test";
 import { Database, schema } from "@repo/db";
 import { Effect, Schema } from "effect";
-import { Auth } from "./auth.ts";
+import { Auth } from "./auth/service.ts";
 import { AuthTest, authTestWithSettings } from "./testing.ts";
 
 const responseOrg = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }));

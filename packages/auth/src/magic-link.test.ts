@@ -7,7 +7,8 @@ import { DatabaseTest } from "@repo/db/testing";
 import { defaultInstancePolicy, AuthConfig } from "@repo/deploy-config";
 import { Mailer, type MailMessage } from "@repo/mailer";
 import { Effect, Layer, Redacted } from "effect";
-import { Auth, AuthLive } from "./auth.ts";
+import { Auth } from "./auth/service.ts";
+import { AuthLive } from "./auth/live.ts";
 
 const ORIGIN = "https://cache.test";
 

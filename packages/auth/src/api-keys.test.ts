@@ -7,8 +7,8 @@ import { defaultInstancePolicy } from "@repo/deploy-config";
 import { defaultKeyHasher } from "@better-auth/api-key";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
-import { Auth } from "./auth.ts";
-import { ApiKeyLookup, ApiKeyEpochs, ApiKeyBackground } from "./api-keys.ts";
+import { Auth } from "./auth/service.ts";
+import { ApiKeyLookup, ApiKeyEpochs, ApiKeyBackground } from "./api-keys/services.ts";
 import { AuthConfigTest, AuthTest } from "./testing.ts";
 import { SecondaryStorage, SecondaryStorageTest } from "./secondary-storage.ts";
 

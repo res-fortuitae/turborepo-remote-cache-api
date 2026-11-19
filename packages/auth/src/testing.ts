@@ -5,7 +5,7 @@ import { AuthConfig, type AuthSettings } from "@repo/deploy-config";
 import { MailerNoop } from "@repo/mailer";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
-import { AuthLive } from "./auth.ts";
+import { AuthLive } from "./auth/live.ts";
 
 export const AuthConfigTest = Layer.succeed(AuthConfig, {
   secret: Redacted.make("auth-test-secret-0123456789abcdef0123456789"),

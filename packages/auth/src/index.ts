@@ -1,6 +1,7 @@
-export { Auth, AuthError, AuthLive, Unauthenticated } from "./auth.ts";
+export { Auth, AuthError, Unauthenticated } from "./auth/service.ts";
+export { AuthLive } from "./auth/live.ts";
 
-export type { AuthService, AuthSession } from "./auth.ts";
+export type { AuthService, AuthSession } from "./auth/service.ts";
 
 export {
   AuthKvNamespace,
@@ -18,7 +19,7 @@ export {
   hasOrganizationPermission,
 } from "./organization-access.ts";
 
-export { readInstancePolicy } from "./instance.ts";
+export { readInstancePolicy } from "./instance/policy.ts";
 export { requirePasskeyProof, requireManagementPasskeyProof } from "./passkey-proof.ts";
 
 export {
@@ -27,9 +28,9 @@ export {
   ApiKeyBackground,
   ApiKeyVerificationError,
   VerifiedApiKey,
-  API_KEY_WARNING,
-} from "./api-keys.ts";
+} from "./api-keys/services.ts";
+export { API_KEY_WARNING } from "./api-key-warning.ts";
 
 export { apiKeyDigestJob } from "./api-key-digest.ts";
 
-export { reconcileAuthAuditJob } from "./auth.ts";
+export { reconcileAuthAuditJob } from "./auth/reconcile-job.ts";

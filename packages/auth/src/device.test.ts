@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { Database, schema } from "@repo/db";
 import { z } from "zod";
 import { Effect, Layer } from "effect";
-import { Auth } from "./auth.ts";
+import { Auth } from "./auth/service.ts";
 import { AuthTest } from "./testing.ts";
 import { SecondaryStorageTest } from "./secondary-storage.ts";
 import { eq } from "drizzle-orm";
