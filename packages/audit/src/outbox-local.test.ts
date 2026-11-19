@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { DatabaseLocalTest } from "@repo/db/testing";
 import { Effect, Layer } from "effect";
-import { AuditLog, AuditSinkMemory } from "./audit-log.ts";
+import { AuditLog, AuditSinkMemory } from "./index.ts";
 import { AuditLogTest } from "./testing.ts";
 import { drainOutboxJob } from "./jobs.ts";
 

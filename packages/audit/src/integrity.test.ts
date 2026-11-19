@@ -4,9 +4,12 @@ import { DatabaseTest } from "@repo/db/testing";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer, Result } from "effect";
 import * as TestClock from "effect/testing/TestClock";
-import { AUDIT_RETENTION_MILLIS, type AuditInput, AuditLog, AuditSinkMemory } from "./audit-log.ts";
 import { dailyAuditJob, drainOutboxJob } from "./jobs.ts";
 import {
+  AUDIT_RETENTION_MILLIS,
+  type AuditInput,
+  AuditLog,
+  AuditSinkMemory,
   AuditIntegrity,
   AuditIntegrityLive,
   type CheckpointBucket,
@@ -14,7 +17,7 @@ import {
   CheckpointStore,
   CheckpointStoreError,
   makeCheckpointStore,
-} from "./integrity.ts";
+} from "./index.ts";
 import { AuditLogTest } from "./testing.ts";
 
 const input = (action: string, orgId = "org_1"): AuditInput => ({

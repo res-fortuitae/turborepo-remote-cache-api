@@ -1,4 +1,4 @@
-import { AuditEvent } from "@repo/api-spec";
+import type { AuditEvent } from "@repo/api-spec";
 import {
   Database,
   type DatabaseBatch,
@@ -8,128 +8,23 @@ import {
 } from "@repo/db";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import * as Clock from "effect/Clock";
-import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Predicate from "effect/Predicate";
-import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
-import * as Schema from "effect/Schema";
-import { ulid } from "./ulid.ts";
-
-export const AUDIT_SCHEMA_VERSION = 1;
-
-/** D1 keeps exported events this long; older history lives in the sink. */
-export const AUDIT_RETENTION_MILLIS = 90 * 24 * 60 * 60 * 1000;
-
-export const AuditRetention = Context.Reference<number>("@repo/audit/AuditRetention", {
-  defaultValue: () => AUDIT_RETENTION_MILLIS,
-});
-
-export const OUTBOX_BATCH_SIZE = 100;
-
-/** What a caller describes; the log assigns `id`, `ts`, the version and the hashes. */
-export type AuditInput = Omit<AuditEvent, "id" | "ts" | "schemaVersion" | "prevHash" | "hash">;
-
-export class AuditLogError extends Schema.TaggedError<AuditLogError>()("AuditLogError", {
-  operation: Schema.String,
-  cause: Schema.Unknown,
-}) {}
-
-export class AuditSinkError extends Schema.TaggedError<AuditSinkError>()("AuditSinkError", {
-  cause: Schema.Unknown,
-}) {}
-
-/**
- * The append-only stream events are exported to (Basin Pipelines, STV-459).
- * Delivery is at least once: consumers remove duplicates by `id`.
- */
-export interface AuditSinkService {
-  readonly send: (events: readonly AuditEvent[]) => Effect.Effect<void, AuditSinkError>;
-}
-
-export class AuditSink extends Context.Service<AuditSink, AuditSinkService>()(
-  "@repo/audit/AuditSink",
-) {}
-
-/** Retries when a concurrent writer extends the same chain first. */
-export const CHAIN_RETRIES = 5;
-
-/**
- * A recorded event and the insert that persists it inside the caller's batch.
- * The insert takes the next `sequence` on `chain`; if another writer took it
- * first, the batch fails and the caller records again (or uses `commit`).
- */
-export interface AuditRecord {
-  readonly event: AuditEvent;
-  readonly chain: string;
-  readonly sequence: number;
-  readonly statement: (db: DatabaseQueries) => DatabaseStatement;
-}
-
-/** Denials never consume an admin chain position, even for an attacker-chosen org. */
-export const chainOf = (input: Pick<AuditInput, "scope" | "orgId" | "outcome">) =>
-  input.outcome === "deny"
-    ? "instance:denials"
-    : input.scope === "org" && input.orgId !== undefined
-      ? `org:${input.orgId}`
-      : "instance";
-
-export interface AuditLogService {
-  /**
-   * Builds the event and its outbox insert. Callers put `statement` in the same
-   * `Database.batch` as the change it describes, so both commit or neither does.
-   */
-  readonly record: (input: AuditInput) => Effect.Effect<AuditRecord, AuditLogError>;
-  /**
-   * Commits `change` and the event in one batch, re-recording on a lost chain
-   * race. Failures of the change itself are returned, not retried.
-   */
-  readonly commit: (
-    input: AuditInput,
-    change: (db: DatabaseQueries) => readonly DatabaseStatement[],
-  ) => Effect.Effect<AuditEvent, AuditLogError>;
-  /**
-   * Sends an event straight to the sink, without a D1 row. For high-volume
-   * denials that change nothing; run it under `waitUntil`.
-   */
-  readonly recordStandalone: (input: AuditInput) => Effect.Effect<AuditEvent, AuditSinkError>;
-  /** Exports healthy rows and quarantines invalid rows. Returns the total processed count. */
-  readonly drainOutbox: (limit?: number) => Effect.Effect<number, AuditLogError | AuditSinkError>;
-  /**
-   * Deletes exported rows older than the retention window, except each chain's
-   * head. Returns the count.
-   */
-  readonly prune: (retentionMillis?: number) => Effect.Effect<number, AuditLogError>;
-}
-
-export class AuditLog extends Context.Service<AuditLog, AuditLogService>()(
-  "@repo/audit/AuditLog",
-) {}
-
-const toHex = (buffer: ArrayBuffer) =>
-  Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
-
-/** JSON with object keys sorted at every level, so equal events hash equally. */
-export const canonicalJson = (event: Partial<AuditEvent>): string =>
-  JSON.stringify(event, (_key, nested: Schema.Json) =>
-    Predicate.isObject(nested) && !Array.isArray(nested)
-      ? Object.fromEntries(
-          Object.entries(nested).sort(([left], [right]) => (left < right ? -1 : 1)),
-        )
-      : nested,
-  );
-
-/** `SHA-256(prevHash || canonicalJson(event))`, over the event without its own `hash`. */
-export const hashEvent = (event: Omit<AuditEvent, "hash">) =>
-  Effect.promise(() =>
-    crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode((event.prevHash ?? "") + canonicalJson(event)),
-    ),
-  ).pipe(Effect.map(toHex));
-
-export const decodeEvent = Schema.decodeUnknownEffect(AuditEvent);
+import { ulid } from "../ulid.ts";
+import { canonicalJson, decodeEvent, hashEvent } from "./hash.ts";
+import {
+  AUDIT_SCHEMA_VERSION,
+  AuditLog,
+  AuditLogError,
+  type AuditInput,
+  type AuditLogService,
+  AuditRetention,
+  CHAIN_RETRIES,
+  OUTBOX_BATCH_SIZE,
+  chainOf,
+} from "./service.ts";
+import { AuditSink, AuditSinkError, AuditSinkUnconfigured } from "./sink.ts";
 
 const build = Effect.fn("AuditLog.build")(function* (input: AuditInput, prevHash: string | null) {
   const now = yield* Clock.currentTimeMillis;
@@ -312,35 +207,6 @@ export const AuditLogLive: Layer.Layer<AuditLog, never, Database | AuditSink> = 
         return deleted.length;
       }),
     } satisfies AuditLogService;
-  }),
-);
-
-/** An `AuditSink` over a stream producer, such as the Basin Pipelines `audit` stream binding. */
-export const makeAuditSink = (
-  send: (events: readonly AuditEvent[]) => Effect.Effect<void, unknown>,
-): Layer.Layer<AuditSink> =>
-  Layer.succeed(AuditSink, {
-    send: (events) => send(events).pipe(Effect.mapError((cause) => new AuditSinkError({ cause }))),
-  });
-
-/** Fails every send. For hosts with no stream yet: rows wait in the outbox. */
-export const AuditSinkUnconfigured: Layer.Layer<AuditSink> = Layer.succeed(AuditSink, {
-  send: () => Effect.fail(new AuditSinkError({ cause: "No audit stream is configured" })),
-});
-
-/** Keeps sent events in memory, in order. */
-export class AuditSinkMemory extends Context.Service<
-  AuditSinkMemory,
-  { readonly events: Effect.Effect<readonly AuditEvent[]> }
->()("@repo/audit/AuditSinkMemory") {}
-
-export const AuditSinkTest: Layer.Layer<AuditSink | AuditSinkMemory> = Layer.effectContext(
-  Effect.gen(function* () {
-    const sent = yield* Ref.make<readonly AuditEvent[]>([]);
-
-    return Context.make(AuditSink, {
-      send: (events) => Ref.update(sent, (previous) => [...previous, ...events]),
-    }).pipe(Context.add(AuditSinkMemory, { events: Ref.get(sent) }));
   }),
 );
 

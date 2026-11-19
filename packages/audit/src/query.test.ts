@@ -1,7 +1,7 @@
 /* oxlint-disable t3code/no-manual-effect-runtime-in-tests -- Bun test boundary. */
 import { expect, test } from "bun:test";
 import { DatabaseTest } from "@repo/db/testing";
-import { AuditLog, AuditLogLive, AuditSinkTest, type AuditInput } from "./audit-log.ts";
+import { AuditLog, AuditLogLive, AuditSinkTest, type AuditInput } from "./index.ts";
 import {
   AuditHistory,
   AuditHistoryDisabled,

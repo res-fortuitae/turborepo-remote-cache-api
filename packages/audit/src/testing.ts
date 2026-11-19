@@ -1,5 +1,6 @@
 import * as Layer from "effect/Layer";
-import { AuditLogLive, AuditSinkTest } from "./audit-log.ts";
+import { AuditLogLive } from "./audit-log/live.ts";
+import { AuditSinkTest } from "./audit-log/sink.ts";
 
 /**
  * `AuditLogLive` writing to the provided `Database`, with an in-memory sink.

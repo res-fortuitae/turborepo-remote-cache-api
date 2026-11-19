@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
-import { AuditLog, OUTBOX_BATCH_SIZE } from "./audit-log.ts";
-import { AuditIntegrity } from "./integrity.ts";
+import { AuditLog, OUTBOX_BATCH_SIZE } from "./audit-log/service.ts";
+import { AuditIntegrity } from "./integrity/service.ts";
 
 /** Batches one drain run may export; the next run continues where it stopped. */
 export const MAX_DRAIN_BATCHES = 10;

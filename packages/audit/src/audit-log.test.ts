@@ -15,8 +15,10 @@ import {
   AuditSinkUnconfigured,
   canonicalJson,
   hashEvent,
-} from "./audit-log.ts";
-import { AuditIntegrity, AuditIntegrityLive, CheckpointStoreTest } from "./integrity.ts";
+  AuditIntegrity,
+  AuditIntegrityLive,
+  CheckpointStoreTest,
+} from "./index.ts";
 import { AuditReader, AuditReaderLive, AuditHistoryDisabled } from "./query.ts";
 import { drainOutboxJob } from "./jobs.ts";
 import { AuditLogTest } from "./testing.ts";
