@@ -3,8 +3,6 @@ import { anomalyPath, anomaliesRoute } from "./admin/anomalies.ts";
 import { ExchangeAnomalies, DeveloperTokensLive, DpopVerifierLive } from "@repo/credentials";
 import { quotaPath, quotasRoute } from "./admin/quotas.ts";
 import { analyticsPath, analyticsRoute } from "./analytics/analytics.ts";
-import { auditPath, auditRoute } from "./audit/audit.ts";
-import { AuditReaderLive } from "@repo/audit";
 import { healthRoute } from "./instance/health.ts";
 import { selftestRoute } from "./instance/selftest.ts";
 import { developerTokenRoute } from "./tokens/developer-tokens.ts";
@@ -54,7 +52,6 @@ export const makeLegacyRoutes = (layers: ServerLayers) => {
     coordinatorLayer,
     rateLimitLayer,
     auditLayer,
-    historyLayer,
     drilldownLayer,
     authorizationLayer,
     verifierLayer,
@@ -229,23 +226,6 @@ export const makeLegacyRoutes = (layers: ServerLayers) => {
     ),
   );
 
-  const audit = auditRoute.pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        authLayer,
-        authorizationLayer,
-        auditLayer,
-        AuditReaderLive.pipe(Layer.provide(historyLayer)),
-      ).pipe(Layer.provide(databaseLayer)),
-    ),
-    Effect.catch(() =>
-      HttpServerResponse.json(
-        { message: "Audit unavailable" },
-        { status: 503, headers: { "cache-control": "no-store" } },
-      ),
-    ),
-  );
-
   const analytics = analyticsRoute.pipe(
     Effect.provide(
       Layer.mergeAll(
@@ -311,8 +291,6 @@ export const makeLegacyRoutes = (layers: ServerLayers) => {
     if (pathname === "/api/instance/capabilities") return yield* report;
 
     if (analyticsPath.test(pathname)) return yield* analytics;
-
-    if (auditPath.test(pathname)) return yield* audit;
 
     if (purgePath.test(pathname)) return yield* purge;
 

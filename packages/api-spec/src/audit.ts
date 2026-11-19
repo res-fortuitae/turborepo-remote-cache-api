@@ -1,6 +1,13 @@
 import * as Schema from "effect/Schema";
-import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
-import { Id, PaginationQuery, TimeRangeQuery, Timestamp, Ulid } from "./common.ts";
+import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
+import {
+  Id,
+  PaginationParams,
+  PaginationQuery,
+  TimeRangeQuery,
+  Timestamp,
+  Ulid,
+} from "./common.ts";
 import { ApiErrors } from "./http-errors.ts";
 import { ApiAuthorization } from "./authorization.ts";
 
@@ -44,6 +51,12 @@ export const AuditFilters = Schema.Struct({
 
 export const AuditQuery = Schema.Struct({ ...AuditFilters.fields, ...PaginationQuery.fields });
 
+/** {@link AuditQuery} as URL query parameters. */
+export const AuditQueryParams = Schema.Struct({
+  ...AuditFilters.fields,
+  ...PaginationParams.fields,
+});
+
 export const AuditPage = Schema.Struct({
   items: Schema.Array(AuditEvent),
   nextCursor: Schema.NullOr(Schema.String),
@@ -56,12 +69,12 @@ export const AuditApi = HttpApiGroup.make("audit")
   .add(
     HttpApiEndpoint.get("org", "/orgs/:id/audit", {
       params: { id: Id },
-      query: AuditQuery,
+      query: AuditQueryParams,
       success: AuditPage,
       error: ApiErrors,
     }),
     HttpApiEndpoint.get("instance", "/instance/audit", {
-      query: AuditQuery,
+      query: AuditQueryParams,
       success: AuditPage,
       error: ApiErrors,
     }),
@@ -88,6 +101,8 @@ export const AuditApi = HttpApiGroup.make("audit")
       error: ApiErrors,
     }),
   )
+  // Unknown or repeated filters are rejected rather than silently ignored.
+  .annotate(HttpApi.QueryParseOptions, { onExcessProperty: "error" })
   .middleware(ApiAuthorization);
 
 export type AuditEvent = typeof AuditEvent.Type;

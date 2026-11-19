@@ -1,15 +1,16 @@
-import { AuditFilters, BadRequest, Forbidden } from "@repo/api-spec";
+import { Api, Forbidden } from "@repo/api-spec";
+import type { AuditFilters, AuditQueryParams } from "@repo/api-spec";
 import { AuditLog, AuditReader, validateAuditSelection } from "@repo/audit";
 import { Auth } from "@repo/auth";
 import { Authorization } from "@repo/authz";
-import { Effect, Schema, Stream } from "effect";
-import * as Request from "effect/http/HttpServerRequest";
-import * as Response from "effect/http/HttpServerResponse";
+import { Effect, Layer, Stream } from "effect";
+import { HttpApiBuilder } from "effect/http-api";
+import type * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import { apiErrors, orUnavailable } from "../api-errors.ts";
 
-export const auditPath = /^\/(?:orgs\/([^/]+)|instance)\/audit(?:\/export\.(csv|jsonl))?\/?$/;
-const decodeFilters = Schema.decodeUnknownEffect(AuditFilters);
-const error = (status: number, message: string) =>
-  Response.json({ message }, { status, headers: { "cache-control": "no-store" } });
+type Format = "csv" | "jsonl";
+
 const columns = [
   "id",
   "ts",
@@ -28,57 +29,60 @@ const columns = [
   "prevHash",
   "hash",
 ] as const;
+
 // Prefix formula characters even inside quoted fields; spreadsheet parsers still execute quoted formulas.
 const csvCell = (value: unknown) => {
   const text = typeof value === "string" ? value : value == null ? "" : JSON.stringify(value);
   return `"${(/^[=+\-@\t\r\n]/.test(text) ? "'" + text : text).replaceAll('"', '""')}"`;
 };
-export const auditRoute = Effect.gen(function* () {
-  const request = yield* Request.HttpServerRequest;
-  if (request.method !== "GET") return yield* error(405, "Method not allowed");
-  const url = new URL(request.url, "http://localhost");
-  const match = auditPath.exec(url.pathname);
-  if (!match) return yield* error(404, "Not found");
-  const orgId = match[1];
-  const format = match[2];
-  const auth = yield* Auth;
-  const session = yield* auth.requireFreshSession(new Headers(request.headers));
+
+/** Org audit needs an org grant; instance audit needs an instance audit role. */
+const requireAuditAccess = Effect.fn("Audit.requireAccess")(function* (
+  request: HttpServerRequest.HttpServerRequest,
+  orgId: string | undefined,
+  permission: "audit:read" | "audit:export",
+) {
+  const session = yield* (yield* Auth).requireFreshSession(new Headers(request.headers));
+
   if (session.user.banned || session.session.impersonatedBy)
     return yield* new Forbidden({ message: "A live, non-impersonated session is required" });
-  if (orgId) {
-    const authorization = yield* Authorization;
-    yield* authorization.require(
+
+  if (orgId)
+    yield* (yield* Authorization).require(
       { userId: session.user.id, sessionId: session.session.id },
-      format ? "audit:export" : "audit:read",
+      permission,
       { orgId },
     );
-  } else if (!["auditor", "admin", "owner"].includes(session.user.role ?? "member"))
+  else if (!["auditor", "admin", "owner"].includes(session.user.role ?? "member"))
     return yield* new Forbidden({ message: "Instance audit role required" });
-  const allowed = new Set([
-    "from",
-    "to",
-    "actor",
-    "action",
-    "target",
-    "outcome",
-    ...(format ? [] : ["cursor", "limit"]),
-  ]);
-  const input: Record<string, string | number> = {};
-  for (const [key, value] of url.searchParams) {
-    if (!allowed.has(key) || key in input)
-      return yield* new BadRequest({ message: "Unknown or repeated audit filter" });
-    input[key] = key === "limit" ? Number(value) : value;
-  }
+
+  return session;
+});
+
+const readPage = Effect.fn("Audit.readPage")(function* (
+  request: HttpServerRequest.HttpServerRequest,
+  orgId: string | undefined,
+  query: typeof AuditQueryParams.Type,
+) {
+  yield* requireAuditAccess(request, orgId, "audit:read");
+
+  return yield* (yield* AuditReader).page(orgId, query);
+});
+
+const exportEvents = Effect.fn("Audit.export")(function* (
+  request: HttpServerRequest.HttpServerRequest,
+  orgId: string | undefined,
+  format: Format,
+  filters: typeof AuditFilters.Type,
+) {
+  const session = yield* requireAuditAccess(request, orgId, "audit:export");
   const reader = yield* AuditReader;
-  if (!format) return yield* Response.json(yield* reader.page(orgId, input));
-  const filters = yield* decodeFilters(input).pipe(
-    Effect.mapError(() => new BadRequest({ message: "Invalid export filters" })),
-  );
+
   yield* validateAuditSelection(orgId, filters);
   // Fetch the first page before sending headers; history failures produce a 503, never a partial successful response.
   const first = yield* reader.page(orgId, { ...filters, limit: 100 });
-  const audit = yield* AuditLog;
-  yield* audit.commit(
+
+  yield* (yield* AuditLog).commit(
     {
       scope: orgId ? "org" : "instance",
       ...(orgId ? { orgId } : {}),
@@ -93,6 +97,7 @@ export const auditRoute = Effect.gen(function* () {
     },
     () => [],
   );
+
   const remaining = first.nextCursor
     ? reader.export(orgId, { ...filters, cursor: first.nextCursor })
     : Stream.empty;
@@ -109,20 +114,35 @@ export const auditRoute = Effect.gen(function* () {
     format === "csv"
       ? Stream.concat(Stream.make(encoder.encode(columns.join(",") + "\r\n")), lines)
       : lines;
-  return Response.stream(body, {
+
+  return HttpServerResponse.stream(body, {
     contentType: format === "csv" ? "text/csv; charset=utf-8" : "application/x-ndjson",
-    headers: {
-      "content-disposition": `attachment; filename="audit.${format}"`,
-      "cache-control": "no-store",
-    },
+    headers: { "content-disposition": `attachment; filename="audit.${format}"` },
   });
-}).pipe(
-  Effect.catchTags({
-    BadRequest: (e) => error(400, e.message),
-    Forbidden: (e) => error(403, e.message),
-    AuthError: () => error(401, "Authentication failed"),
-    Unauthenticated: () => error(401, "A live session is required"),
-    AuthzError: (e) => error(e.reason === "unavailable" ? 503 : 403, "Permission denied"),
-  }),
-  Effect.map((response) => Response.setHeader(response, "cache-control", "no-store")),
-);
+});
+
+/** The audit API: paginated history and audited CSV/JSONL exports. */
+export const auditGroup = <E, R>(
+  layer: Layer.Layer<Auth | Authorization | AuditReader | AuditLog, E, R>,
+) =>
+  HttpApiBuilder.group(Api, "audit", (handlers) => {
+    const serve = <A, E2, R2>(effect: Effect.Effect<A, E2, R2>) =>
+      // History is optional infrastructure: its failures are an outage, not a bad request.
+      effect.pipe(apiErrors, Effect.provide(layer), orUnavailable("Audit unavailable"));
+
+    return handlers
+      .handle("org", ({ request, params, query }) => serve(readPage(request, params.id, query)))
+      .handle("instance", ({ request, query }) => serve(readPage(request, undefined, query)))
+      .handle("exportOrg", ({ request, params, query }) =>
+        serve(exportEvents(request, params.id, "csv", query)),
+      )
+      .handle("exportOrgJsonl", ({ request, params, query }) =>
+        serve(exportEvents(request, params.id, "jsonl", query)),
+      )
+      .handle("exportInstance", ({ request, query }) =>
+        serve(exportEvents(request, undefined, "csv", query)),
+      )
+      .handle("exportInstanceJsonl", ({ request, query }) =>
+        serve(exportEvents(request, undefined, "jsonl", query)),
+      );
+  });

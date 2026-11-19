@@ -42,6 +42,15 @@ export const PaginationQuery = Schema.Struct({
   limit: Schema.optional(PositiveInteger.check(Schema.isLessThanOrEqualTo(100))),
 });
 
+/** A positive integer sent as a URL query value, which is always a string. */
+export const QueryPositiveInteger = Schema.NumberFromString.pipe(Schema.decodeTo(PositiveInteger));
+
+/** {@link PaginationQuery} as it arrives in a URL query string. */
+export const PaginationParams = Schema.Struct({
+  cursor: PaginationQuery.fields.cursor,
+  limit: Schema.optional(QueryPositiveInteger.check(Schema.isLessThanOrEqualTo(100))),
+});
+
 export const TimeRangeQuery = Schema.Struct({
   from: Timestamp,
   to: Timestamp,

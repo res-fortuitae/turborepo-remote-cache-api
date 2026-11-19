@@ -1,17 +1,18 @@
 /* oxlint-disable t3code/no-manual-effect-runtime-in-tests -- HTTP integration boundary over real auth and migrated D1. */
-import { AuditPage } from "@repo/api-spec";
+import { AuditApi, AuditPage } from "@repo/api-spec";
 import { expect, test } from "bun:test";
-import { AuditLog, AuditReaderLive, AuditHistoryDisabled } from "@repo/audit";
+import { AuditLog, AuditReader, AuditReaderLive, AuditHistoryDisabled } from "@repo/audit";
+import { Auth } from "@repo/auth";
 import { AuditLogTest } from "@repo/audit/testing";
 import { AuthTest } from "@repo/auth/testing";
 import { AuthorizationAuditLive } from "@repo/projects";
-import { AuthorizationDatabaseLive } from "@repo/authz";
+import { Authorization, AuthorizationDatabaseLive } from "@repo/authz";
 import { Database, schema } from "@repo/db";
 import { DatabaseTest } from "@repo/db/testing";
 import { Effect, Layer, Schema } from "effect";
-import * as Request from "effect/http/HttpServerRequest";
-import * as Response from "effect/http/HttpServerResponse";
-import { auditRoute } from "../src/http/audit/audit.ts";
+import { HttpApi } from "effect/http-api";
+import { auditGroup } from "../src/http/audit/audit.ts";
+import { apiClient } from "./support/http-api.ts";
 import { eq } from "drizzle-orm";
 
 const layer = Layer.mergeAll(
@@ -37,19 +38,19 @@ const cookie = async (token: string) => {
   );
   return `better-auth.session_token=${encodeURIComponent(`${token}.${btoa(String.fromCharCode(...bytes))}`)}`;
 };
-const call = (path: string, token: string, method = "GET") =>
+const call = (path: string, token: string, method = "GET", extra = "") =>
   Effect.gen(function* () {
     const headers = new Headers();
     if (token) headers.set("cookie", yield* Effect.promise(() => cookie(token)));
-    const response = yield* auditRoute.pipe(
-      Effect.provideService(
-        Request.HttpServerRequest,
-        Request.fromWeb(
-          new globalThis.Request(`http://localhost${path}?${range}`, { headers, method }),
-        ),
-      ),
+    const services = yield* Effect.context<Auth | Authorization | AuditReader | AuditLog>();
+    const send = yield* apiClient(
+      HttpApi.make("RemoteCache").add(AuditApi),
+      auditGroup(Layer.succeedContext(services)),
     );
-    return Response.toWeb(response);
+
+    return yield* send(
+      new globalThis.Request(`http://localhost${path}?${range}${extra}`, { headers, method }),
+    );
   });
 
 test("audit HTTP enforces fresh sessions, org read/export grants, instance roles, and audited streaming formats", () =>
@@ -144,7 +145,31 @@ test("audit HTTP enforces fresh sessions, org read/export grants, instance roles
         db.select().from(schema.auditEvent),
       );
       expect(events.filter((row) => row.payload.action === "audit.export")).toHaveLength(2);
-      expect((yield* call("/orgs/org-a/audit", "owner", "POST")).status).toBe(405);
+      const post = yield* call("/orgs/org-a/audit", "owner", "POST");
+      expect(post.status).toBe(405);
+      expect(post.headers.get("allow")).toBe("GET");
+
+      const denied = yield* call("/orgs/org-b/audit", "auditor");
+      expect(denied.headers.get("cache-control")).toBe("no-store");
+      expect(yield* Effect.promise(() => denied.json())).toEqual({
+        _tag: "Forbidden",
+        code: "forbidden",
+        message: "Permission denied",
+      });
+
+      for (const filters of ["&unknown=1", "&action=a&action=b", "&limit=0", "&limit=many"]) {
+        const invalid = yield* call(`/orgs/org-a/audit`, "owner", "GET", filters);
+        expect(invalid.status).toBe(400);
+        expect(((yield* Effect.promise(() => invalid.json())) as { code: string }).code).toBe(
+          "bad_request",
+        );
+      }
+
+      const limited = yield* call("/orgs/org-a/audit", "owner", "GET", "&limit=1");
+      expect(decodePage(yield* Effect.promise(() => limited.json())).items).toHaveLength(1);
+      expect((yield* call("/orgs/org-a/audit/export.csv", "owner", "GET", "&limit=1")).status).toBe(
+        400,
+      );
       yield* db.query("test.revoke", (db) =>
         db.delete(schema.session).where(eq(schema.session.userId, "owner")),
       );
