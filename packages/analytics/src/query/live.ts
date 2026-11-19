@@ -1,65 +1,14 @@
 import { AnalyticsQuery as QuerySchema, AnalyticsResponse, BadRequest } from "@repo/api-spec";
 import { Database, schema } from "@repo/db";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
-import { AnalyticsError } from "./emitter.ts";
-import { addMetrics, type Metrics } from "./rollups.ts";
-
-export interface AnalyticsSelection {
-  readonly orgId?: string;
-  readonly projectId?: string;
-}
-
-const breakdownIds = (
-  selection: AnalyticsSelection,
-  org: string,
-  project: string,
-): ReadonlyArray<readonly ["org" | "project", string]> =>
-  selection.orgId
-    ? [["project", project]]
-    : [
-        ["org", org],
-        ["project", project],
-      ];
+import { Effect, Layer, Schema } from "effect";
+import { AnalyticsError } from "../emitter.ts";
+import { addMetrics, type Metrics } from "../metrics.ts";
+import { breakdownIds, empty, rates } from "./aggregate.ts";
+import { AnalyticsQuery } from "./service.ts";
 
 const decodeQuery = Schema.decodeUnknownEffect(QuerySchema);
 const decodeResponse = Schema.decodeUnknownEffect(AnalyticsResponse);
-
-const empty = (): Metrics => ({
-  evictions: 0,
-  evictedBytes: 0,
-  requests: 0,
-  remoteHits: 0,
-  remoteMisses: 0,
-  timeSavedMs: 0,
-  bytesServed: 0,
-  bytesUploaded: 0,
-  storageBytes: 0,
-  uniqueSessions: 0,
-  ciRequests: 0,
-  localRequests: 0,
-  edgeHits: 0,
-  edgeMisses: 0,
-});
-
-const rates = (metrics: Metrics) => ({
-  ...empty(),
-  ...metrics,
-  hitRate:
-    (metrics.remoteHits ?? 0) / ((metrics.remoteHits ?? 0) + (metrics.remoteMisses ?? 0) || 1),
-  edgeCacheHitRate:
-    (metrics.edgeHits ?? 0) / ((metrics.edgeHits ?? 0) + (metrics.edgeMisses ?? 0) || 1),
-});
-
-export class AnalyticsQuery extends Context.Service<
-  AnalyticsQuery,
-  {
-    readonly read: (
-      selection: AnalyticsSelection,
-      input: unknown,
-    ) => Effect.Effect<AnalyticsResponse, BadRequest | AnalyticsError>;
-  }
->()("@repo/analytics/AnalyticsQuery") {}
 
 /** D1 only. The warehouse client is deliberately absent from this layer's requirements. */
 export const AnalyticsQueryLive = Layer.effect(

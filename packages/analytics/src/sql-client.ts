@@ -3,7 +3,13 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import { AnalyticsError } from "./emitter.ts";
-import { BasinSqlClient } from "./rollups.ts";
+
+export class BasinSqlClient extends Context.Service<
+  BasinSqlClient,
+  {
+    readonly query: (sql: string) => Effect.Effect<readonly unknown[], AnalyticsError>;
+  }
+>()("@repo/analytics/BasinSqlClient") {}
 
 export class BasinSqlConfig extends Context.Service<
   BasinSqlConfig,

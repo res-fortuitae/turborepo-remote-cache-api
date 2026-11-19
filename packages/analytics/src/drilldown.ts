@@ -1,7 +1,7 @@
 import { AnalyticsDrilldownQuery, AnalyticsDrilldownResponse, BadRequest } from "@repo/api-spec";
 import { Clock, Context, Effect, Layer, Schema } from "effect";
 import { AnalyticsError, type AnalyticsScope } from "./emitter.ts";
-import { BasinSqlClient } from "./rollups.ts";
+import { BasinSqlClient } from "./sql-client.ts";
 
 export class AnalyticsQueryCache extends Context.Service<
   AnalyticsQueryCache,

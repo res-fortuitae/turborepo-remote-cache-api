@@ -3,7 +3,8 @@ import { expect, test } from "bun:test";
 import { Database, schema } from "@repo/db";
 import { DatabaseTest } from "@repo/db/testing";
 import { Effect, Layer } from "effect";
-import { AnalyticsQuery, AnalyticsQueryLive } from "./query.ts";
+import { AnalyticsQueryLive } from "./query/live.ts";
+import { AnalyticsQuery } from "./query/service.ts";
 import {
   AnalyticsDrilldowns,
   AnalyticsDrilldownsLive,
@@ -11,7 +12,7 @@ import {
   analyticsDrilldownSql,
 } from "./drilldown.ts";
 import { AnalyticsError } from "./emitter.ts";
-import { BasinSqlClient } from "./rollups.ts";
+import { BasinSqlClient } from "./sql-client.ts";
 
 const from = "2026-10-25T00:00:00.000Z";
 const to = "2026-10-26T00:00:00.000Z";

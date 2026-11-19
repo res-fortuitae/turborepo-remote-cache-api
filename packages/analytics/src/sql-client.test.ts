@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { Effect, Layer, Redacted } from "effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import { BasinSqlClient } from "./rollups.ts";
+import { BasinSqlClient } from "./sql-client.ts";
 import { BasinSqlClientLive, BasinSqlConfig } from "./sql-client.ts";
 
 const config = Layer.succeed(BasinSqlConfig, {

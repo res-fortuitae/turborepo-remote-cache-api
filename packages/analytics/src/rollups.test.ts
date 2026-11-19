@@ -4,7 +4,9 @@ import { Database, schema } from "@repo/db";
 import { DatabaseTest } from "@repo/db/testing";
 import { Effect, Layer } from "effect";
 import { AnalyticsError } from "./emitter.ts";
-import { AnalyticsRollups, AnalyticsRollupsLive, BasinSqlClient, rollupSql } from "./rollups.ts";
+import { AnalyticsRollups, AnalyticsRollupsLive } from "./rollups/live.ts";
+import { rollupSql } from "./rollups/sql.ts";
+import { BasinSqlClient } from "./sql-client.ts";
 import {
   AnalyticsInventory,
   StorageReconciliation,

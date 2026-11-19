@@ -31,7 +31,7 @@ export {
   StorageAccountingLive,
 } from "./accounting.ts";
 
-export { BasinSqlClient, AnalyticsRollups, AnalyticsRollupsLive } from "./rollups.ts";
+export { AnalyticsRollups, AnalyticsRollupsLive } from "./rollups/live.ts";
 
 export {
   AnalyticsInventory,
@@ -39,11 +39,13 @@ export {
   StorageReconciliationLive,
 } from "./inventory.ts";
 
-export { BasinSqlConfig, BasinSqlClientLive } from "./sql-client.ts";
+export { BasinSqlClient, BasinSqlConfig, BasinSqlClientLive } from "./sql-client.ts";
 
-export { AnalyticsQuery, AnalyticsQueryLive } from "./query.ts";
+export { AnalyticsQuery } from "./query/service.ts";
 
-export type { AnalyticsSelection } from "./query.ts";
+export { AnalyticsQueryLive } from "./query/live.ts";
+
+export type { AnalyticsSelection } from "./query/service.ts";
 
 export { AnalyticsDrilldowns, AnalyticsDrilldownsLive, AnalyticsQueryCache } from "./drilldown.ts";
 export { AnalyticsRecords, AnalyticsEmitterTest } from "./testing.ts";
