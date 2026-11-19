@@ -1,5 +1,5 @@
 import type { ServerLayers } from "../../layers/index.ts";
-import { artifactApi } from "./artifact-api.ts";
+import { makeCacheApi } from "./routes.ts";
 import * as EdgeCache from "./edge-cache.ts";
 import { makeAuditDenial } from "./wiring/audit.ts";
 import { makeAuthorize, makeGuards } from "./wiring/authorization.ts";
@@ -32,6 +32,10 @@ export const cacheDependencies = (layers: ServerLayers) => {
   };
 };
 
-/** The Turborepo cache API (`/v8/artifacts`), wired to storage, quotas, analytics and authorization. */
-export const makeArtifactRoutes = (layers: ServerLayers) =>
-  artifactApi<CacheServices>(cacheDependencies(layers));
+/**
+ * The Turborepo cache API (`/v8/artifacts`), wired to storage, quotas,
+ * analytics and authorization: its `HttpRouter` routes, and the catch-all
+ * `fallback` the router must reach for every request no other route serves.
+ */
+export const cacheRoutes = (layers: ServerLayers) =>
+  makeCacheApi<CacheServices>(cacheDependencies(layers));

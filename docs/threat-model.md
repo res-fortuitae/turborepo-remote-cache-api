@@ -69,7 +69,7 @@ The principal boundaries are:
 artifact does not include the credential-selected project. Download responses
 previously inherited `public, max-age=3600` from the internal edge cache, allowing
 an intermediary to reuse bytes without the application's tenant authorization.
-`artifactApi` now sets `Cache-Control: no-store` on all outbound cache responses,
+The cache API pipeline now sets `Cache-Control: no-store` on all outbound cache responses,
 including warm hits, metadata, failures and multipart responses. The private
 Workers copy retains its cacheable header and scoped key. A regression test
 checks cold/warm headers, internal cacheability, anonymous rejection before a

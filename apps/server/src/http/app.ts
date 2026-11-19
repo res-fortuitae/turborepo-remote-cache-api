@@ -8,7 +8,7 @@ import type { ServerLayers } from "../layers/index.ts";
 import { allowedMethods, apiRoutes, ServerApi } from "./api.ts";
 import type { HttpApi, HttpApiGroup } from "effect/http-api";
 import { apiGroups, extraRoutes } from "./groups.ts";
-import { makeArtifactRoutes } from "./cache/artifacts.ts";
+import { cacheRoutes } from "./cache/artifacts.ts";
 import { withSecurityHeaders } from "./middleware/security-headers.ts";
 
 /** Path matching keeps the optional trailing slash every route has accepted. */
@@ -16,8 +16,9 @@ const RouterConfig = Layer.succeed(HttpRouter.RouterConfig, { ignoreTrailingSlas
 
 /**
  * Answer a contract path requested with an unsupported method with 405, and
- * hand every other request to `last`: the Turborepo cache API, which serves
- * `/v8/*`, Turbo's identity probes and CORS preflights, and 404s the rest.
+ * hand every other request to `last`: the Turborepo cache API's catch-all,
+ * which answers Turbo's identity probes, CORS preflights and the cache
+ * requests its own routes pass on, and 404s the rest.
  */
 const fallback = <Id extends string, Groups extends HttpApiGroup.Constraint, E, R>(
   api: HttpApi.HttpApi<Id, Groups>,
@@ -49,13 +50,17 @@ const fallback = <Id extends string, Groups extends HttpApiGroup.Constraint, E, 
  * one request: it needs the request and Alchemy's per-request runtime context,
  * both of which Alchemy provides to `fetch`.
  */
-export const makeHttpApp = (layers: ServerLayers) =>
-  serveRoutes(
+export const makeHttpApp = (layers: ServerLayers) => {
+  const cache = cacheRoutes(layers);
+
+  return serveRoutes(
     Layer.mergeAll(
-      apiApp(ServerApi, apiGroups(layers), makeArtifactRoutes(layers)),
+      apiApp(ServerApi, apiGroups(layers), cache.fallback),
+      cache.routes,
       extraRoutes(layers),
     ),
   ).pipe(Effect.map(Effect.provide(layers.originLayer)));
+};
 
 /** An API's routes, then the 405 rule, then `last` for every other request. */
 export const apiApp = <Id extends string, Groups extends HttpApiGroup.Constraint, E, R, LE, LR>(

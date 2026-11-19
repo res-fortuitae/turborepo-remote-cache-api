@@ -508,7 +508,7 @@ Every layer runs the same shared suites from `apps/server/tests/support`:
   `--cache=remote:rw` (cache miss, upload), deletes outputs and `.turbo`, then
   requires a `--cache=remote:r` cache hit that restores the output.
 
-Unit tests drive the Worker handler (`apps/server/src/http/cache/artifact-api.ts`) in process with an
+Unit tests drive the cache API routes (`apps/server/src/http/cache/artifact-api.ts`) in process with an
 in-memory bucket, and serve it on a local port for the turbo round trip. The
 stack suites (`tests/stack.test.ts`) deploy the root `alchemy.run.ts` with
 Alchemy's `Test` harness: locally by default (workerd with local R2/D1/KV, the
