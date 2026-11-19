@@ -37,15 +37,13 @@ import * as Layer from "effect/Layer";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import { authRoute, isAuthPath } from "./auth/auth.ts";
-import { withSecurityHeaders } from "./middleware/security-headers.ts";
 import { makeArtifactRoutes } from "./cache/artifacts.ts";
 import type { ServerLayers } from "../layers/index.ts";
 
-/** Route each request path to its handler. */
-export const makeRouter = (layers: ServerLayers) => {
+/** Requests not yet served by an HttpApi group, routed by path. */
+export const makeLegacyRoutes = (layers: ServerLayers) => {
   const artifacts = makeArtifactRoutes(layers);
   const {
-    originLayer,
     bucket,
     kv,
     token,
@@ -321,7 +319,7 @@ export const makeRouter = (layers: ServerLayers) => {
     if (isProjectsPath(pathname)) return yield* projects;
 
     return yield* isAuthPath(pathname) ? auth : artifacts;
-  }).pipe(Effect.provide(originLayer), withSecurityHeaders);
+  });
 
   return router;
 };

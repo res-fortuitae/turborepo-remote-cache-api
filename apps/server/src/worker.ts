@@ -18,7 +18,7 @@ import { loadDeployConfig } from "../scripts/config.ts";
 import { DeploymentCapabilities } from "./config/capabilities.ts";
 import { validateGitHubOAuth } from "./config/deployment.ts";
 import { workerVariables } from "./config/worker-variables.ts";
-import { makeRouter } from "./http/router.ts";
+import { makeHttpApp } from "./http/app.ts";
 import { registerJobs } from "./jobs/schedule.ts";
 import { makeServerLayers } from "./layers/index.ts";
 
@@ -97,7 +97,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
 
     yield* registerJobs(layers);
 
-    return { fetch: makeRouter(layers) };
+    return { fetch: yield* makeHttpApp(layers) };
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
