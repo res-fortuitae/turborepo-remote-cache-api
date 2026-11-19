@@ -6,8 +6,9 @@ import { Database, InstanceSettingsRepoLive, deleteOrganizationProjects, schema 
 import { DatabaseTest } from "@repo/db/testing";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer, Result } from "effect";
-import { ProjectLimits } from "./projects.ts";
-import { ProjectMaintenance, ProjectMaintenanceLive, ProjectStorage } from "./maintenance.ts";
+import { ProjectLimits } from "./projects/limits.ts";
+import { ProjectMaintenance, ProjectMaintenanceLive } from "./maintenance/service.ts";
+import { ProjectStorage } from "./maintenance/storage.ts";
 
 const seed = Effect.gen(function* () {
   const database = yield* Database;
