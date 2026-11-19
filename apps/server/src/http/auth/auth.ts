@@ -1,13 +1,9 @@
 import { Auth } from "@repo/auth";
 import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-
-export const AUTH_PATH_PREFIX = "/api/auth/";
-
-export const isAuthPath = (pathname: string) =>
-  pathname === AUTH_PATH_PREFIX.slice(0, -1) || pathname.startsWith(AUTH_PATH_PREFIX);
 
 const internalError = HttpServerResponse.json(
   { code: "internal_error", message: "Authentication is unavailable" },
@@ -36,3 +32,10 @@ export const authRoute = <E, R>(layer: Layer.Layer<Auth, E, R>) =>
       Effect.flatMap(Effect.logError("Auth request failed", error), () => internalError),
     ),
   );
+
+/**
+ * Better Auth owns every method under `/api/auth`. With the router's optional
+ * trailing slash, this route also matches `/api/auth` itself.
+ */
+export const authRoutes = <E, R>(layer: Layer.Layer<Auth, E, R>) =>
+  HttpRouter.add("*", "/api/auth/*", authRoute(layer));

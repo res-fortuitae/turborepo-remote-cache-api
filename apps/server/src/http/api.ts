@@ -18,9 +18,9 @@ import { ApiAuthorizationLive } from "./middleware/api-authorization.ts";
 /**
  * The `@repo/api-spec` groups this Worker serves through `HttpApi`.
  *
- * Groups move here from the legacy path dispatch one at a time; the API id
- * matches the contract's, so group implementations built against the full
- * contract serve this subset unchanged.
+ * Every contract group except the Turborepo cache API, which the Worker serves
+ * as its last route (see `apiApp`). The API id matches the contract's, so
+ * group implementations built against the full contract serve this subset.
  */
 export const ServerApi = HttpApi.make("RemoteCache").add(
   AuditApi,

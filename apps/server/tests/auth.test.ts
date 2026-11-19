@@ -4,7 +4,9 @@ import { AuthTest } from "@repo/auth/testing";
 import { Effect, Layer } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { authRoute, isAuthPath } from "../src/http/auth/auth.ts";
+import * as HttpRouter from "effect/http/HttpRouter";
+import { serveRoutes } from "../src/http/app.ts";
+import { authRoute, authRoutes } from "../src/http/auth/auth.ts";
 
 const serve = <E>(request: Request, layer: Layer.Layer<Auth, E>) =>
   // oxlint-disable-next-line t3code/no-manual-effect-runtime-in-tests -- bun:test executes Effects at this test boundary.
@@ -19,11 +21,38 @@ const serve = <E>(request: Request, layer: Layer.Layer<Auth, E>) =>
   );
 
 describe("auth route", () => {
-  test("matches only /api/auth paths", () => {
-    expect(isAuthPath("/api/auth")).toBe(true);
-    expect(isAuthPath("/api/auth/get-session")).toBe(true);
-    expect(isAuthPath("/api/authz")).toBe(false);
-    expect(isAuthPath("/v8/artifacts/status")).toBe(false);
+  test("owns only /api/auth paths", async () => {
+    // SAFETY: the route under test only calls `handler`.
+    const reached = (path: string) =>
+      // oxlint-disable-next-line t3code/no-manual-effect-runtime-in-tests -- bun:test executes Effects at this test boundary.
+      Effect.runPromise(
+        Effect.gen(function* () {
+          const handle = yield* serveRoutes(
+            Layer.mergeAll(
+              authRoutes(
+                Layer.succeed(Auth, {
+                  handler: () => Effect.succeed(new Response("auth")),
+                } as never),
+              ),
+              HttpRouter.add("*", "/*", HttpServerResponse.text("other")),
+            ),
+          );
+          const response = yield* handle.pipe(
+            Effect.provideService(
+              HttpServerRequest.HttpServerRequest,
+              HttpServerRequest.fromWeb(new Request(`http://localhost${path}`)),
+            ),
+            Effect.scoped,
+          );
+
+          return yield* Effect.promise(() => HttpServerResponse.toWeb(response).text());
+        }),
+      );
+
+    expect(await reached("/api/auth")).toBe("auth");
+    expect(await reached("/api/auth/get-session")).toBe("auth");
+    expect(await reached("/api/authz")).toBe("other");
+    expect(await reached("/v8/artifacts/status")).toBe("other");
   });
 
   test("forwards requests to Better Auth", async () => {

@@ -19,6 +19,7 @@ import { purgeRoute } from "./admin/purge.ts";
 import { quotasRoute } from "./admin/quotas.ts";
 import { AuthorizationCeilings } from "@repo/authz";
 import { analyticsGroup } from "./analytics/analytics.ts";
+import { authRoutes } from "./auth/auth.ts";
 import { auditGroup } from "./audit/audit.ts";
 import { developerTokensGroup } from "./tokens/developer-tokens.ts";
 import { instanceGroup } from "./instance/instance.ts";
@@ -187,6 +188,7 @@ const projectSettingsHandlers = (layers: ServerLayers) => {
 /** Effect HTTP routes outside the API contract. */
 export const extraRoutes = (layers: ServerLayers) =>
   Layer.mergeAll(
+    authRoutes(layers.authLayer),
     jwksRoute(layers.verifierLayer),
     oidcRoutes(layers.oidcExchangeLayer, layers.rateLimitLayer).alias,
   );
