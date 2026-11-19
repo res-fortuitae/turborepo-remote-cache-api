@@ -39,26 +39,16 @@ export {
   matchesPurge,
 } from "./incident.ts";
 export type { PurgeObject } from "./incident.ts";
-export {
-  MultipartUploads,
-  MultipartUploadsLive,
-  MultipartBucket,
-  MultipartSecret,
-  MultipartError,
-} from "./multipart.ts";
-export type { MultipartOwner, UploadTicket } from "./multipart.ts";
+export { MultipartUploads, MultipartBucket, MultipartSecret } from "./multipart/service.ts";
+export { MultipartUploadsLive } from "./multipart/live.ts";
+export { MultipartError } from "./multipart/errors.ts";
+export type { MultipartOwner, UploadTicket } from "./multipart/model.ts";
 
-export {
-  Quotas,
-  QuotasLive,
-  QuotaDefaults,
-  QuotaExceeded,
-  QuotaBusy,
-  quotaLeaseMillis,
-  QuotaUnavailable,
-  QuotaEviction,
-  QuotaEvictionLive,
-} from "./quotas.ts";
-export type { QuotaScope, QuotaSettings } from "./quotas.ts";
+export { Quotas, QuotasLive } from "./quotas/service.ts";
+export { QuotaDefaults, quotaLeaseMillis } from "./quotas/model.ts";
+export { QuotaExceeded, QuotaBusy, QuotaUnavailable } from "./quotas/errors.ts";
+export { QuotaEviction, QuotaEvictionLive } from "./quotas/eviction.ts";
+export type { QuotaScope, QuotaSettings } from "./quotas/model.ts";
 
-export { Anomalies, AnomaliesLive, AnomalyAlerts, AnomalyDeliveryError } from "./anomalies.ts";
+export { Anomalies, AnomaliesLive } from "./anomalies/service.ts";
+export { AnomalyAlerts, AnomalyDeliveryError } from "./anomalies/alerts.ts";

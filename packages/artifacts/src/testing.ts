@@ -1,11 +1,14 @@
 import { CoordinatorClientTest } from "@repo/coordinator";
 import { CanonicalOrigin } from "@repo/deploy-config";
-import { AnomaliesLive, AnomalyAlerts } from "./anomalies.ts";
+import { AnomaliesLive } from "./anomalies/service.ts";
+import { AnomalyAlerts } from "./anomalies/alerts.ts";
 
 import { AuditLogTest } from "@repo/audit/testing";
 import { DatabaseTest } from "@repo/db/testing";
 import { Effect, Layer } from "effect";
-import { QuotasLive, QuotaDefaults, QuotaEvictionLive } from "./quotas.ts";
+import { QuotasLive } from "./quotas/service.ts";
+import { QuotaDefaults } from "./quotas/model.ts";
+import { QuotaEvictionLive } from "./quotas/eviction.ts";
 
 /** Real quota transactions over fresh SQLite; small ceiling makes boundary cases inexpensive. */
 export const QuotasTest = QuotasLive.pipe(

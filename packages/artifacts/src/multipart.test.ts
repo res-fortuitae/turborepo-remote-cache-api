@@ -2,12 +2,8 @@
 import { test, expect } from "bun:test";
 import { Effect, Layer, Redacted } from "effect";
 import * as TestClock from "effect/testing/TestClock";
-import {
-  MultipartUploads,
-  MultipartUploadsLive,
-  MultipartBucket,
-  MultipartSecret,
-} from "./multipart.ts";
+import { MultipartUploads, MultipartBucket, MultipartSecret } from "./multipart/service.ts";
+import { MultipartUploadsLive } from "./multipart/live.ts";
 
 test("expired tickets fail closed but permit authenticated cleanup", () =>
   Effect.runPromise(
