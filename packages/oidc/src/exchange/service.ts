@@ -7,82 +7,16 @@ import {
   ExchangeAnomalies,
 } from "@repo/credentials";
 import { InstanceSettingsRepo, ProjectRepo, TrustPolicyRepo } from "@repo/db";
-import { CanonicalOrigin, OidcAudience, type IdentityCeilings } from "@repo/deploy-config";
+import { CanonicalOrigin, OidcAudience } from "@repo/deploy-config";
 import { ExchangeRateLimiter as RateLimiter } from "@repo/ratelimit";
 import { Clock, Context, Effect, Layer, Redacted, Schema } from "effect";
-import { OidcVerifier, type VerifiedOidcToken } from "./verifier.ts";
-import { TrustPolicyMatcher } from "./trust-policy-matcher.ts";
-import { PolicyGuardrails } from "./policy-guardrails.ts";
-
-/** A small skew margin, never an extension past instance or policy ceilings. */
-export const OIDC_EXCHANGE_MARGIN_SECONDS = 30;
-
-export class ExchangeConfig extends Context.Service<ExchangeConfig, IdentityCeilings>()(
-  "@repo/oidc/ExchangeConfig",
-) {}
-
-export const ExchangeConfigLive = Layer.succeed(ExchangeConfig, {});
-
-export class ExchangeError extends Schema.TaggedError<ExchangeError>()("ExchangeError", {
-  status: Schema.Literals([403, 429, 503]),
-  reason: Schema.String,
-}) {}
-
-export interface ExchangeContext {
-  readonly ip: string;
-  readonly userAgent: string;
-  readonly requestId: string;
-  readonly dpop?: { readonly proof: string; readonly pathname: string };
-}
-
-const denied = (reason: string) => new ExchangeError({ status: 403, reason });
-const unavailable = () => new ExchangeError({ status: 503, reason: "unavailable" });
-
-const snapshot = (verified: VerifiedOidcToken | undefined): Schema.JsonObject => {
-  if (!verified) return {};
-
-  const entries = Object.entries(verified.claims).filter(
-    ([key, value]) =>
-      [
-        "iss",
-        "sub",
-        "aud",
-        "jti",
-        "iat",
-        "nbf",
-        "exp",
-        "repository_id",
-        "repository_owner_id",
-        "repository",
-        "ref",
-        "event_name",
-        "fork",
-        "job_workflow_ref",
-        "environment",
-        "owner_id",
-        "project_id",
-        "namespace_id",
-        "pipeline_source",
-        "oidc.circleci.com/project-id",
-        "oidc.circleci.com/org-id",
-        "oidc.circleci.com/vcs-origin",
-        "oidc.circleci.com/vcs-ref",
-        "oidc.circleci.com/ssh-rerun",
-        "organization_id",
-        "pipeline_id",
-        "build_branch",
-        "build_source",
-        "workspaceUuid",
-        "repositoryUuid",
-        "branchName",
-        "deploymentEnvironment",
-        "tid",
-        "oid",
-      ].includes(key) && Schema.is(Schema.Json)(value),
-  );
-
-  return Schema.decodeUnknownSync(Schema.JsonObject)(Object.fromEntries(entries));
-};
+import { OidcVerifier, type VerifiedOidcToken } from "../verifier/service.ts";
+import { TrustPolicyMatcher } from "../trust-policy-matcher.ts";
+import { PolicyGuardrails } from "../policy-guardrails/service.ts";
+import { snapshot, uploadIdentity, writeIdentity } from "./claims.ts";
+import { ExchangeConfig, OIDC_EXCHANGE_MARGIN_SECONDS } from "./config.ts";
+import type { ExchangeContext } from "./context.ts";
+import { denied, ExchangeError, unavailable } from "./errors.ts";
 
 const makeExchange = Effect.gen(function* () {
   const verifier = yield* OidcVerifier;
@@ -235,17 +169,7 @@ const makeExchange = Effect.gen(function* () {
           return yield* new ExchangeError({ status: 429, reason: "rate_limit_org" });
 
         if (trustedWrite && anomalies._tag === "Some") {
-          const values = Object.fromEntries(
-            [
-              ["provider", verified.issuer],
-              ["repositoryId", verified.claims.repository_id],
-              ["ref", verified.claims.ref],
-              ["jobWorkflowRef", verified.claims.job_workflow_ref],
-            ].filter(
-              (entry): entry is [string, string] =>
-                typeof entry[1] === "string" && entry[1].length <= 128,
-            ),
-          );
+          const values = writeIdentity(verified);
           if (yield* anomalies.value.checkWrite(request.team, project.id, values))
             return yield* denied("anomaly_containment");
         }
@@ -288,31 +212,7 @@ const makeExchange = Effect.gen(function* () {
           maxTtlSeconds: ttl,
           cnf: thumbprint === undefined ? undefined : { jkt: thumbprint },
           // Only these verified, bounded claims enter artifact incident-response metadata.
-          uploadIdentity: {
-            provider: verified.issuer.length <= 128 ? verified.issuer : undefined,
-            repositoryId:
-              typeof verified.claims.repository_id === "string" &&
-              verified.claims.repository_id.length <= 128
-                ? verified.claims.repository_id
-                : undefined,
-            ref:
-              typeof verified.claims.ref === "string" && verified.claims.ref.length <= 128
-                ? verified.claims.ref
-                : undefined,
-            jobWorkflowRef:
-              typeof verified.claims.job_workflow_ref === "string" &&
-              verified.claims.job_workflow_ref.length <= 128
-                ? verified.claims.job_workflow_ref
-                : undefined,
-            commitSha:
-              typeof verified.claims.sha === "string" && verified.claims.sha.length <= 128
-                ? verified.claims.sha
-                : undefined,
-            runId:
-              typeof verified.claims.run_id === "string" && verified.claims.run_id.length <= 128
-                ? verified.claims.run_id
-                : undefined,
-          },
+          uploadIdentity: uploadIdentity(verified),
         });
 
         diagnostics = {
