@@ -8,7 +8,7 @@ import { Effect, Schema } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
 import { requireAdminProof } from "./admin-proof.ts";
-import { readManagementJson } from "./projects-route.ts";
+import { readManagementJson } from "./projects.ts";
 
 export const purgePath = /^\/projects\/([^/]+)\/purges(?:\/([\w-]+)(?:\/(confirm))?)?\/?$/;
 const error = (status: number, message: string) => Response.json({ message }, { status });

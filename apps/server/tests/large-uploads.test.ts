@@ -14,9 +14,9 @@ import { CanonicalOrigin } from "@repo/deploy-config";
 import { Effect, Layer, Redacted, Stream } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
-import { ApiError, artifactApi, type ArtifactBucket } from "../src/api.ts";
-import { multipartRoute } from "../src/multipart-route.ts";
-import { createArtifactCache } from "../src/edge-cache.ts";
+import { ApiError, artifactApi, type ArtifactBucket } from "../src/http/cache/artifact-api.ts";
+import { multipartRoute } from "../src/http/cache/multipart.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
 import { turboRoundTrip } from "./support/turbo.ts";
 
 const directory = await mkdtemp(join(tmpdir(), "large-cache-test-"));

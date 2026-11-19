@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { AuditHistory, validateAuditSelection } from "@repo/audit";
 import { Effect, Redacted } from "effect";
-import { basinAuditHistory } from "../src/audit-history.ts";
+import { basinAuditHistory } from "../src/layers/audit-history.ts";
 
 const range = { from: "2026-01-01T00:00:00.000Z", to: "2026-10-01T00:00:00.000Z" };
 const event = {

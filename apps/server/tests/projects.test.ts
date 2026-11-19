@@ -17,7 +17,7 @@ import { ProjectsTest } from "@repo/projects/testing";
 import { Effect, Layer, Schema } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { isProjectsPath, projectsRoute } from "../src/projects-route.ts";
+import { isProjectsPath, projectsRoute } from "../src/http/admin/projects.ts";
 
 const decodeProject = Schema.decodeUnknownSync(Project);
 const decodePage = Schema.decodeUnknownSync(ProjectList);

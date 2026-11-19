@@ -17,8 +17,8 @@ import { defaultInstancePolicy, CanonicalOrigin } from "@repo/deploy-config";
 import { Effect, Layer } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
-import { PurgeJobsLive } from "../src/purge-jobs.ts";
-import { purgeRoute } from "../src/purge-route.ts";
+import { PurgeJobsLive } from "../src/layers/purge-jobs.ts";
+import { purgeRoute } from "../src/http/admin/purge.ts";
 
 const jobs = PurgeJobsLive.pipe(Layer.provide(AuditLogD1Only), Layer.provideMerge(DatabaseTest));
 const incident = IncidentPurgeLive.pipe(

@@ -1,7 +1,7 @@
 /* oxlint-disable t3code/no-manual-effect-runtime-in-tests -- Bun drives the external HTTP adapter. */
 import { expect, test } from "bun:test";
 import { Effect } from "effect";
-import { makeRetentionRules } from "../src/retention-rules.ts";
+import { makeRetentionRules } from "@repo/coordinator";
 
 test("native retention preserves unrelated rules, applies prefix and updates changed days", async () => {
   const preserved = {

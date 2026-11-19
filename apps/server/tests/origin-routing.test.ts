@@ -6,9 +6,9 @@ import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { artifactApi } from "../src/api.ts";
-import { createArtifactCache } from "../src/edge-cache.ts";
-import { SECURITY_HEADERS, withSecurityHeaders } from "../src/security-headers.ts";
+import { artifactApi } from "../src/http/cache/artifact-api.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
+import { SECURITY_HEADERS, withSecurityHeaders } from "../src/http/middleware/security-headers.ts";
 import { memoryBucket } from "./support/in-process.ts";
 
 const serve = <E>(

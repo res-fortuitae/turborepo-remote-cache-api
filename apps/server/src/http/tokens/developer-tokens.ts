@@ -3,7 +3,7 @@ import { DeveloperTokens } from "@repo/credentials";
 import { Effect, Layer, Schema } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { readManagementJson } from "./projects-route.ts";
+import { readManagementJson } from "../admin/projects.ts";
 
 export const developerTokenApi = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;

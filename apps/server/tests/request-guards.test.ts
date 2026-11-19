@@ -5,9 +5,9 @@ import { CanonicalOrigin } from "@repo/deploy-config";
 import { Effect, Layer, Redacted, Result } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { artifactApi } from "../src/api.ts";
-import { createArtifactCache } from "../src/edge-cache.ts";
-import { cacheCredentialGuard, oidcExchangeGuard } from "../src/request-guards.ts";
+import { artifactApi } from "../src/http/cache/artifact-api.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
+import { cacheCredentialGuard, oidcExchangeGuard } from "../src/http/middleware/request-guards.ts";
 import { memoryBucket } from "./support/in-process.ts";
 
 test("OIDC exchange IP budget is shared across requests and returns a retry delay", () =>

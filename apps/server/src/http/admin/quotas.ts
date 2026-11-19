@@ -8,7 +8,7 @@ import { Effect, Schema } from "effect";
 import { and, desc, eq } from "drizzle-orm";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
-import { readManagementJson } from "./projects-route.ts";
+import { readManagementJson } from "./projects.ts";
 import { requireAdminProof } from "./admin-proof.ts";
 export const quotaPath = /^\/(projects|orgs)\/([^/]+)\/quotas$/;
 const decodeSettings = Schema.decodeUnknownEffect(QuotaSettings);

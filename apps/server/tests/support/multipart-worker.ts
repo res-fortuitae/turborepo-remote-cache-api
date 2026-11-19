@@ -1,5 +1,5 @@
 import type { R2Bucket } from "@cloudflare/workers-types";
-import { makeMultipartBucket } from "../../src/multipart-bucket.ts";
+import { makeMultipartBucket } from "../../src/runtime/multipart-bucket.ts";
 import { Effect, Stream } from "effect";
 import type { UploadTicket } from "@repo/artifacts";
 

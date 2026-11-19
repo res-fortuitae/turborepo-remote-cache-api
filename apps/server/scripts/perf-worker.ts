@@ -6,11 +6,16 @@ import { CanonicalOrigin } from "@repo/deploy-config";
 import { Effect, Layer, Redacted, Stream } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { ApiError, artifactApi, type ArtifactBucket, type ArtifactScope } from "../src/api.ts";
-import { createArtifactCache } from "../src/edge-cache.ts";
-import { uploadChunked } from "../src/chunked-upload.ts";
-import { makeMultipartBucket } from "../src/multipart-bucket.ts";
-import { multipartRoute } from "../src/multipart-route.ts";
+import {
+  ApiError,
+  artifactApi,
+  type ArtifactBucket,
+  type ArtifactScope,
+} from "../src/http/cache/artifact-api.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
+import { uploadChunked } from "../src/http/cache/chunked-upload.ts";
+import { makeMultipartBucket } from "../src/runtime/multipart-bucket.ts";
+import { multipartRoute } from "../src/http/cache/multipart.ts";
 export default {
   async fetch(request: Request, env: { BUCKET: R2Bucket; TOKEN: string }, ctx: ExecutionContext) {
     const bucket: ArtifactBucket = {

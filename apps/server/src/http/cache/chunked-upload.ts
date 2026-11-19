@@ -1,6 +1,6 @@
 import type { R2Bucket } from "@cloudflare/workers-types";
 import { Effect, Stream } from "effect";
-import { ApiError } from "./api.ts";
+import { ApiError } from "./artifact-api.ts";
 
 /** Turbo v1 sends chunked bodies. Hold one 5 MiB R2 part, never a whole artifact. */
 export const uploadChunked = <E>(

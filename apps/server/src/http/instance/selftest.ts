@@ -6,8 +6,8 @@ import { RateLimiter } from "@repo/ratelimit";
 import { Effect, Redacted } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { artifactApi, ApiError, safeEqual, type ArtifactBucket } from "./api.ts";
-import * as EdgeCache from "./edge-cache.ts";
+import { artifactApi, ApiError, safeEqual, type ArtifactBucket } from "../cache/artifact-api.ts";
+import * as EdgeCache from "../cache/edge-cache.ts";
 
 /** Synthetic __selftest namespace has no project row, analytics emitter or quota hooks. */
 export const selftestRoute = <R>(bucket: ArtifactBucket<R>) =>

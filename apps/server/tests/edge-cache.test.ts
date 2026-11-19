@@ -1,14 +1,14 @@
 /* oxlint-disable t3code/no-manual-effect-runtime-in-tests -- This Bun test suite exercises Effect 4 cache adapters without an @effect/vitest dependency. */
 import { afterEach, describe, expect, mock, test } from "bun:test";
 import * as Effect from "effect/Effect";
-import { createArtifactCache } from "../src/edge-cache.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
 import { resolveResidency } from "../src/config/residency.ts";
 
 import * as Redacted from "effect/Redacted";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { CanonicalOrigin } from "@repo/deploy-config";
-import { artifactApi } from "../src/api.ts";
+import { artifactApi } from "../src/http/cache/artifact-api.ts";
 import { memoryBucket } from "./support/in-process.ts";
 
 const originalCaches = Object.getOwnPropertyDescriptor(globalThis, "caches");

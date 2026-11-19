@@ -51,7 +51,7 @@ import {
   type JSONWebKeySet,
   type JWTPayload,
 } from "jose";
-import { cacheTokenJwksRoute, oidcApi } from "../src/oidc-route.ts";
+import { cacheTokenJwksRoute, oidcApi } from "../src/http/tokens/oidc.ts";
 
 const issuer = GITHUB_ACTIONS_ISSUER;
 const api = "https://cache.test";

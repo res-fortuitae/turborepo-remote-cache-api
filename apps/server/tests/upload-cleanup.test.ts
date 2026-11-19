@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import type { R2Bucket } from "@cloudflare/workers-types";
 import { Effect } from "effect";
-import { invalidateUpload } from "../src/upload-cleanup.ts";
+import { invalidateUpload } from "../src/http/cache/upload-cleanup.ts";
 
 for (const race of [false, true]) {
   test(`cleanup conditionally invalidates its revision (concurrent overwrite: ${race})`, async () => {

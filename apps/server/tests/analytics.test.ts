@@ -10,7 +10,7 @@ import { DatabaseTest } from "@repo/db/testing";
 import { Effect, Layer } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
-import { analyticsRoute } from "../src/analytics-route.ts";
+import { analyticsRoute } from "../src/http/analytics/analytics.ts";
 import { eq } from "drizzle-orm";
 
 const range = "from=2026-10-25T00:00:00.000Z&to=2026-10-26T00:00:00.000Z&granularity=hour";

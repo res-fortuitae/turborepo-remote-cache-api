@@ -11,8 +11,8 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { healthRoute } from "../src/health-route.ts";
-import { selftestRoute } from "../src/selftest-route.ts";
+import { healthRoute } from "../src/http/instance/health.ts";
+import { selftestRoute } from "../src/http/instance/selftest.ts";
 import { memoryBucket } from "./support/in-process.ts";
 
 const healthRequest = HttpServerRequest.fromWeb(new Request("http://localhost/healthz"));

@@ -1,7 +1,7 @@
 import type { HealthReport } from "@repo/shared";
 import { Effect } from "effect";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { guardErrorResponse, healthGuard } from "./request-guards.ts";
+import { guardErrorResponse, healthGuard } from "../middleware/request-guards.ts";
 
 type Probe<R> = Effect.Effect<unknown, unknown, R>;
 

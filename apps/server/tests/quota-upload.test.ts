@@ -16,10 +16,10 @@ import type { ResolvedCredential } from "@repo/credentials";
 import { Effect, Layer, Redacted } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
-import { ApiError, artifactApi, type ArtifactScope } from "../src/api.ts";
-import { multipartRoute } from "../src/multipart-route.ts";
-import { admitQuotaUpload } from "../src/quota-upload.ts";
-import { createArtifactCache } from "../src/edge-cache.ts";
+import { ApiError, artifactApi, type ArtifactScope } from "../src/http/cache/artifact-api.ts";
+import { multipartRoute } from "../src/http/cache/multipart.ts";
+import { admitQuotaUpload } from "../src/http/cache/quota-upload.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
 import { memoryBucket } from "./support/in-process.ts";
 const layer = QuotasLive.pipe(
   Layer.provideMerge(AuditLogTest),

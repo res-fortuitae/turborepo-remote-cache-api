@@ -6,7 +6,7 @@ import { CanonicalOrigin } from "@repo/deploy-config";
 import { ProjectLimits } from "@repo/projects";
 import { and, eq } from "drizzle-orm";
 import { Effect, Redacted } from "effect";
-import { ApiError, legacyTeamScope } from "./api.ts";
+import { ApiError, legacyTeamScope } from "./artifact-api.ts";
 
 /** Query selectors may confirm a tenant; authenticated claims alone choose storage. */
 export const authorizeProjectCache = Effect.fn("Cache.authorizeProject")(

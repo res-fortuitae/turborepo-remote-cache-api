@@ -2,7 +2,7 @@ import { RateLimiter, type RateBucket } from "@repo/ratelimit";
 import { Effect } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { ApiError, type ArtifactScope } from "./api.ts";
+import { ApiError, type ArtifactScope } from "../cache/artifact-api.ts";
 
 const check = (key: string, bucket: RateBucket) =>
   RateLimiter.use((limiter) => limiter.check(key, bucket)).pipe(

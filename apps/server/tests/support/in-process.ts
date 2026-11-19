@@ -6,8 +6,12 @@ import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { artifactApi, type ArtifactBucket, type StoredArtifact } from "../../src/api.ts";
-import { createArtifactCache } from "../../src/edge-cache.ts";
+import {
+  artifactApi,
+  type ArtifactBucket,
+  type StoredArtifact,
+} from "../../src/http/cache/artifact-api.ts";
+import { createArtifactCache } from "../../src/http/cache/edge-cache.ts";
 import type { Target } from "./target.ts";
 
 interface StoredObject extends StoredArtifact {

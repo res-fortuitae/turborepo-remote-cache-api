@@ -4,8 +4,8 @@ import { Effect, Redacted } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
 import { CanonicalOrigin } from "@repo/deploy-config";
-import { ApiError, artifactApi } from "../src/api.ts";
-import { createArtifactCache } from "../src/edge-cache.ts";
+import { ApiError, artifactApi } from "../src/http/cache/artifact-api.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
 import { memoryBucket } from "./support/in-process.ts";
 
 for (const scenario of ["transient", "concurrent", "revoked", "purge"] as const) {

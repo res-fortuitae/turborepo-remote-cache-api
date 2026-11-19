@@ -11,7 +11,7 @@ import { DatabaseTest } from "@repo/db/testing";
 import { Effect, Layer, Schema } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
-import { auditRoute } from "../src/audit-route.ts";
+import { auditRoute } from "../src/http/audit/audit.ts";
 import { eq } from "drizzle-orm";
 
 const layer = Layer.mergeAll(

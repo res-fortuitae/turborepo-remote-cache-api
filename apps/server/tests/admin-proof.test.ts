@@ -4,7 +4,7 @@ import { Database, InstanceSettingsRepoLive, schema } from "@repo/db";
 import { DatabaseTest } from "@repo/db/testing";
 import { defaultInstancePolicy } from "@repo/deploy-config";
 import { Effect, Layer, Result } from "effect";
-import { requireAdminProof } from "../src/admin-proof.ts";
+import { requireAdminProof } from "../src/http/admin/admin-proof.ts";
 
 for (const role of ["owner", "admin", "org-owner", "org-admin", "project-admin"]) {
   for (const enabled of [false, true]) {

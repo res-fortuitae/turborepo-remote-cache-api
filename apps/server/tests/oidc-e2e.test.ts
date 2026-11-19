@@ -45,10 +45,10 @@ import {
 } from "@repo/oidc";
 import { AuthorizationAuditLive, ProjectLimits } from "@repo/projects";
 import { ExchangeRateLimiter } from "@repo/ratelimit";
-import { artifactApi } from "../src/api.ts";
-import { authorizeProjectCache } from "../src/project-cache.ts";
-import { createArtifactCache } from "../src/edge-cache.ts";
-import { oidcApi } from "../src/oidc-route.ts";
+import { artifactApi } from "../src/http/cache/artifact-api.ts";
+import { authorizeProjectCache } from "../src/http/cache/project-cache.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
+import { oidcApi } from "../src/http/tokens/oidc.ts";
 import { memoryBucket } from "./support/in-process.ts";
 
 /** Real signatures, database, signer, authz, HTTP, CLI, shipped Node24 Action and real Turbo.

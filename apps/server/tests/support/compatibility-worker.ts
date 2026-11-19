@@ -4,9 +4,9 @@ import { CanonicalOrigin } from "@repo/deploy-config";
 import { Effect, Redacted, Stream } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { artifactApi, type ArtifactBucket } from "../../src/api.ts";
-import { createArtifactCache } from "../../src/edge-cache.ts";
-import { uploadChunked } from "../../src/chunked-upload.ts";
+import { artifactApi, type ArtifactBucket } from "../../src/http/cache/artifact-api.ts";
+import { createArtifactCache } from "../../src/http/cache/edge-cache.ts";
+import { uploadChunked } from "../../src/http/cache/chunked-upload.ts";
 
 /** Production API in workerd + real local R2. Test auth uses an ephemeral legacy token. */
 export default {

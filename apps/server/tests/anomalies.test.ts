@@ -4,7 +4,7 @@ import { AuthorizationCeilings } from "@repo/authz";
 import { AuthorizationTest } from "@repo/authz/testing";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { anomaliesRoute } from "../src/anomalies-route.ts";
+import { anomaliesRoute } from "../src/http/admin/anomalies.ts";
 /* oxlint-disable t3code/no-manual-effect-runtime-in-tests -- Bun entry point exercises migrated SQLite and real Effect layers. */
 import { expect, test } from "bun:test";
 import { Database, InstanceSettingsRepoLive, schema } from "@repo/db";

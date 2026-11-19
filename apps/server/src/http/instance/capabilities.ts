@@ -6,8 +6,8 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { safeEqual } from "./api.ts";
-import { capabilitiesGuard, guardErrorResponse } from "./request-guards.ts";
+import { safeEqual } from "../cache/artifact-api.ts";
+import { capabilitiesGuard, guardErrorResponse } from "../middleware/request-guards.ts";
 
 /** Same report for signed-in console users and bearer-authenticated doctor clients. */
 export const capabilitiesRoute = Effect.fn("Server.capabilities")(function* <E, R>(

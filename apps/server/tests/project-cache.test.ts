@@ -18,7 +18,10 @@ import { turboRoundTrip } from "./support/turbo.ts";
 import { Database, InstanceSettingsRepoLive, ReplayGuardLive, schema } from "@repo/db";
 import { DatabaseTest } from "@repo/db/testing";
 import { RateLimiter, RateLimiterTest } from "@repo/ratelimit";
-import { cacheCredentialGuard, cacheAuthenticationGuard } from "../src/request-guards.ts";
+import {
+  cacheCredentialGuard,
+  cacheAuthenticationGuard,
+} from "../src/http/middleware/request-guards.ts";
 import { defaultInstancePolicy, CanonicalOrigin } from "@repo/deploy-config";
 import { AuthorizationAuditLive, ProjectLimits } from "@repo/projects";
 import { eq } from "drizzle-orm";
@@ -32,9 +35,9 @@ import {
   CoordinatorNamespaceTest,
 } from "@repo/coordinator";
 import { generateKeyPair, exportJWK, calculateJwkThumbprint, SignJWT } from "jose";
-import { ApiError, artifactApi } from "../src/api.ts";
-import { authorizeProjectCache } from "../src/project-cache.ts";
-import { createArtifactCache } from "../src/edge-cache.ts";
+import { ApiError, artifactApi } from "../src/http/cache/artifact-api.ts";
+import { authorizeProjectCache } from "../src/http/cache/project-cache.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
 import { memoryBucket } from "./support/in-process.ts";
 
 const layer = Layer.mergeAll(

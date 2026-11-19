@@ -7,7 +7,7 @@ import { desc, eq } from "drizzle-orm";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
 import { Anomalies } from "@repo/artifacts";
-import { readManagementJson } from "./projects-route.ts";
+import { readManagementJson } from "./projects.ts";
 import { requireAdminProof } from "./admin-proof.ts";
 export const anomalyPath = /^\/projects\/([^/]+)\/anomalies$/;
 const Settings = Schema.Struct({

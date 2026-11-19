@@ -9,9 +9,9 @@ import { QuotasTest } from "@repo/artifacts/testing";
 import { Clock, Effect, Layer, Redacted, Stream, Schema } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
-import { artifactApi, ApiError } from "../src/api.ts";
-import { multipartRoute } from "../src/multipart-route.ts";
-import { createArtifactCache } from "../src/edge-cache.ts";
+import { artifactApi, ApiError } from "../src/http/cache/artifact-api.ts";
+import { multipartRoute } from "../src/http/cache/multipart.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
 import { memoryBucket } from "./support/in-process.ts";
 
 export const multipartFixture = (

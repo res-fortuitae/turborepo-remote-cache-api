@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import * as Request from "effect/http/HttpServerRequest";
 import * as Response from "effect/http/HttpServerResponse";
-import { readManagementJson } from "./projects-route.ts";
+import { readManagementJson } from "./projects.ts";
 
 import { requireAdminProof } from "./admin-proof.ts";
 export const signingPath = /^\/projects\/([^/]+)\/signing(?:\/(rotate))?$/;

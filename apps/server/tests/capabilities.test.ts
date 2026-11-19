@@ -18,10 +18,10 @@ import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { capabilitiesRoute } from "../src/capabilities-route.ts";
+import { capabilitiesRoute } from "../src/http/instance/capabilities.ts";
 import { Capabilities, capabilityLayers } from "../src/config/capabilities.ts";
-import { ApiError, artifactApi } from "../src/api.ts";
-import { createArtifactCache } from "../src/edge-cache.ts";
+import { ApiError, artifactApi } from "../src/http/cache/artifact-api.ts";
+import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
 import { memoryBucket } from "./support/in-process.ts";
 
 const decodeCapabilities = Schema.decodeUnknownSync(CapabilityReport);

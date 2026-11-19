@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { inProcessTarget, memoryBucket } from "./support/in-process.ts";
-import { TURBO_COMPATIBILITY_DOCS } from "../src/turbo-compatibility.ts";
+import { TURBO_COMPATIBILITY_DOCS } from "../src/http/cache/turbo-compatibility.ts";
 import { DashboardAssets } from "@repo/infra";
 
 test("Turbo identity paths give actionable JSON even without credentials and bypass assets", async () => {

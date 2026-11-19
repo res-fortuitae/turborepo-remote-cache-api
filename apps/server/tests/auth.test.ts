@@ -4,7 +4,7 @@ import { AuthTest } from "@repo/auth/testing";
 import { Effect, Layer } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { authRoute, isAuthPath } from "../src/auth.ts";
+import { authRoute, isAuthPath } from "../src/http/auth/auth.ts";
 
 const serve = <E>(request: Request, layer: Layer.Layer<Auth, E>) =>
   // oxlint-disable-next-line t3code/no-manual-effect-runtime-in-tests -- bun:test executes Effects at this test boundary.
