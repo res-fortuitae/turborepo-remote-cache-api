@@ -20,6 +20,7 @@ import { DeveloperTokenApi, OidcApi } from "./oidc.ts";
 import { AdminApi } from "./admin.ts";
 import { AnalyticsApi } from "./analytics.ts";
 import { AuditApi } from "./audit.ts";
+import { InstanceApi } from "./instance.ts";
 
 export const Api = HttpApi.make("RemoteCache").add(
   CacheApi,
@@ -28,9 +29,12 @@ export const Api = HttpApi.make("RemoteCache").add(
   AdminApi,
   AnalyticsApi,
   AuditApi,
+  InstanceApi,
 );
 
 export * from "./capabilities.ts";
+
+export { InstanceApi } from "./instance.ts";
 
 export { PurgeFilter, PurgeReport } from "./purge.ts";
 export {

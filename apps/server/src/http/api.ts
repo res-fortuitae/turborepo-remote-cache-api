@@ -1,4 +1,4 @@
-import { AnalyticsApi, AuditApi, DeveloperTokenApi, OidcApi } from "@repo/api-spec";
+import { AnalyticsApi, AuditApi, DeveloperTokenApi, InstanceApi, OidcApi } from "@repo/api-spec";
 import * as Effect from "effect/Effect";
 import { HttpApi, HttpApiBuilder, type HttpApiGroup } from "effect/http-api";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -19,6 +19,7 @@ export const ServerApi = HttpApi.make("RemoteCache").add(
   AnalyticsApi,
   OidcApi,
   DeveloperTokenApi,
+  InstanceApi,
 );
 
 /** API responses are per-user and must never be cached, errors included. */
