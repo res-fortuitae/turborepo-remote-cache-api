@@ -8,25 +8,19 @@ export type {
   DatabaseService,
 } from "./database.ts";
 
-export {
-  ProjectRepo,
-  ProjectRepoLive,
-  GrantRepo,
-  GrantRepoLive,
-  TrustPolicyRepo,
-  TrustPolicyRepoLive,
-  ReplayGuard,
-  ReplayGuardLive,
-} from "./repositories.ts";
+export { ProjectRepo, ProjectRepoLive } from "./repositories/project.ts";
 
-export type {
-  Project,
-  NewProject,
-  Grant,
-  NewGrant,
-  TrustPolicy,
-  NewTrustPolicy,
-} from "./repositories.ts";
+export { GrantRepo, GrantRepoLive } from "./repositories/grant.ts";
+
+export { TrustPolicyRepo, TrustPolicyRepoLive } from "./repositories/trust-policy.ts";
+
+export { ReplayGuard, ReplayGuardLive } from "./repositories/replay-guard.ts";
+
+export type { Project, NewProject } from "./repositories/project.ts";
+
+export type { Grant, NewGrant } from "./repositories/grant.ts";
+
+export type { TrustPolicy, NewTrustPolicy } from "./repositories/trust-policy.ts";
 
 export * as schema from "./schema/index.ts";
 
@@ -36,4 +30,5 @@ export {
   InstanceSettingsRepo,
   InstanceSettingsRepoLive,
 } from "./authorization-repositories.ts";
+
 export { deleteOrganizationProjects } from "./project-deletion.ts";

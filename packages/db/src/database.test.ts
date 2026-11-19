@@ -3,16 +3,10 @@ import { Effect, Layer, Result } from "effect";
 import { D1Client } from "./database.ts";
 import { D1ClientTest } from "./testing.ts";
 import { Database, DatabaseError } from "./database.ts";
-import {
-  GrantRepo,
-  GrantRepoLive,
-  ProjectRepo,
-  ProjectRepoLive,
-  ReplayGuard,
-  ReplayGuardLive,
-  TrustPolicyRepo,
-  TrustPolicyRepoLive,
-} from "./repositories.ts";
+import { GrantRepo, GrantRepoLive } from "./repositories/grant.ts";
+import { ProjectRepo, ProjectRepoLive } from "./repositories/project.ts";
+import { ReplayGuard, ReplayGuardLive } from "./repositories/replay-guard.ts";
+import { TrustPolicyRepo, TrustPolicyRepoLive } from "./repositories/trust-policy.ts";
 import { DatabaseLocalTest } from "./local-d1-test.ts";
 import { DatabaseTest } from "./testing.ts";
 import { schema } from "./index.ts";
