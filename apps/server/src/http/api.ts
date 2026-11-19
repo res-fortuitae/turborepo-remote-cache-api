@@ -5,6 +5,7 @@ import {
   DeveloperTokenApi,
   InstanceApi,
   OidcApi,
+  ProjectSettingsApi,
 } from "@repo/api-spec";
 import * as Effect from "effect/Effect";
 import { HttpApi, HttpApiBuilder, type HttpApiGroup } from "effect/http-api";
@@ -28,6 +29,7 @@ export const ServerApi = HttpApi.make("RemoteCache").add(
   DeveloperTokenApi,
   InstanceApi,
   AdminApi,
+  ProjectSettingsApi,
 );
 
 /** API responses are per-user and must never be cached, errors included. */

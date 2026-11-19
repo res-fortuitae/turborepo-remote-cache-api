@@ -21,6 +21,7 @@ import { AdminApi } from "./admin.ts";
 import { AnalyticsApi } from "./analytics.ts";
 import { AuditApi } from "./audit.ts";
 import { InstanceApi } from "./instance.ts";
+import { ProjectSettingsApi } from "./project-settings.ts";
 
 export const Api = HttpApi.make("RemoteCache").add(
   CacheApi,
@@ -30,11 +31,13 @@ export const Api = HttpApi.make("RemoteCache").add(
   AnalyticsApi,
   AuditApi,
   InstanceApi,
+  ProjectSettingsApi,
 );
 
 export * from "./capabilities.ts";
 
 export { InstanceApi } from "./instance.ts";
+export { ProjectSettingsApi } from "./project-settings.ts";
 
 export { PurgeFilter, PurgeReport } from "./purge.ts";
 export {

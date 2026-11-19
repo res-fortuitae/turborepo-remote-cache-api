@@ -12,6 +12,12 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import type { ServerLayers } from "../layers/index.ts";
 import { projectsGroup } from "./admin/projects.ts";
+import { projectSettingsGroup } from "./admin/settings.ts";
+import { anomaliesRoute } from "./admin/anomalies.ts";
+import { artifactSigningRoute } from "./admin/artifact-signing.ts";
+import { purgeRoute } from "./admin/purge.ts";
+import { quotasRoute } from "./admin/quotas.ts";
+import { AuthorizationCeilings } from "@repo/authz";
 import { analyticsGroup } from "./analytics/analytics.ts";
 import { auditGroup } from "./audit/audit.ts";
 import { developerTokensGroup } from "./tokens/developer-tokens.ts";
@@ -45,6 +51,7 @@ export const apiGroups = (layers: ServerLayers) =>
     developerTokensGroup(layers.developerTokensLayer),
     instanceGroup(instanceHandlers(layers)),
     projectsGroup(Layer.mergeAll(layers.authLayer, layers.projectsLayer)),
+    projectSettingsGroup(projectSettingsHandlers(layers)),
   );
 
 /** The instance handlers: health probes, the capability report and the self-test. */
@@ -107,6 +114,74 @@ const instanceHandlers = (layers: ServerLayers) => {
   );
 
   return { health, capabilities: report, selftest };
+};
+
+/** The project settings handlers: quotas, anomalies, artifact signing and purges. */
+const projectSettingsHandlers = (layers: ServerLayers) => {
+  const anomalySettings = anomaliesRoute.pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        layers.anomaliesLayer,
+        layers.authLayer,
+        layers.authorizationLayer,
+        InstanceSettingsRepoLive,
+        Layer.succeed(AuthorizationCeilings, layers.env.IDENTITY_CEILINGS),
+      ),
+    ),
+    Effect.provide(layers.databaseLayer),
+  );
+
+  const quotaSettings = quotasRoute.pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        layers.quotasLayer,
+        layers.authLayer,
+        layers.authorizationLayer,
+        InstanceSettingsRepoLive,
+        Layer.succeed(AuthorizationCeilings, layers.env.IDENTITY_CEILINGS),
+      ),
+    ),
+    Effect.provide(layers.databaseLayer),
+  );
+
+  const signingSettings = artifactSigningRoute.pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        layers.artifactSigningLayer,
+        layers.authLayer,
+        layers.authorizationLayer,
+        layers.databaseLayer,
+        InstanceSettingsRepoLive.pipe(Layer.provide(layers.databaseLayer)),
+        Layer.succeed(AuthorizationCeilings, layers.env.IDENTITY_CEILINGS),
+      ),
+    ),
+    Effect.provide(layers.databaseLayer),
+  );
+
+  const purge = purgeRoute.pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        layers.incidentLayer,
+        layers.authLayer,
+        layers.authorizationLayer,
+        ProjectRepoLive,
+        InstanceSettingsRepoLive,
+      ).pipe(Layer.provideMerge(layers.databaseLayer)),
+    ),
+    Effect.catch(() =>
+      HttpServerResponse.json(
+        { message: "Purge unavailable" },
+        { status: 503, headers: { "cache-control": "no-store" } },
+      ),
+    ),
+  );
+
+  return {
+    quotas: quotaSettings,
+    anomalies: anomalySettings,
+    signing: signingSettings,
+    purges: purge,
+  };
 };
 
 /** Effect HTTP routes outside the API contract. */

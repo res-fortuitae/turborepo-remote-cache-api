@@ -182,6 +182,7 @@ test("OpenAPI contains all groups, Turbo methods/statuses and export media types
     "analytics",
     "audit",
     "instance",
+    "projectSettings",
   ]);
   expect(spec.paths["/v8/artifacts/{hash}"]?.put?.responses?.["202"]).toBeDefined();
   expect(spec.paths["/v8/artifacts/{hash}"]?.head?.responses?.["200"]?.content).toBeUndefined();
