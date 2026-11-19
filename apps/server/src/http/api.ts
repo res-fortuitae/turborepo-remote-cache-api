@@ -1,4 +1,4 @@
-import { AuditApi } from "@repo/api-spec";
+import { AnalyticsApi, AuditApi } from "@repo/api-spec";
 import * as Effect from "effect/Effect";
 import { HttpApi, HttpApiBuilder, type HttpApiGroup } from "effect/http-api";
 import * as HttpRouter from "effect/http/HttpRouter";
@@ -14,7 +14,7 @@ import { ApiAuthorizationLive } from "./middleware/api-authorization.ts";
  * matches the contract's, so group implementations built against the full
  * contract serve this subset unchanged.
  */
-export const ServerApi = HttpApi.make("RemoteCache").add(AuditApi);
+export const ServerApi = HttpApi.make("RemoteCache").add(AuditApi, AnalyticsApi);
 
 /** API responses are per-user and must never be cached, errors included. */
 const NoStore = HttpRouter.middleware((response) =>

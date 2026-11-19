@@ -1,16 +1,18 @@
 /* oxlint-disable t3code/no-manual-effect-runtime-in-tests -- HTTP integration over real auth and migrated D1. */
 import { expect, test } from "bun:test";
-import { AnalyticsQueryLive, AnalyticsDrilldowns } from "@repo/analytics";
+import { AnalyticsApi } from "@repo/api-spec";
+import { AnalyticsQuery, AnalyticsQueryLive, AnalyticsDrilldowns } from "@repo/analytics";
 import { AuditLogTest } from "@repo/audit/testing";
 import { AuthorizationAuditLive } from "@repo/projects";
+import { Auth } from "@repo/auth";
 import { AuthTest } from "@repo/auth/testing";
-import { AuthorizationDatabaseLive } from "@repo/authz";
-import { Database, schema, ProjectRepoLive } from "@repo/db";
+import { Authorization, AuthorizationDatabaseLive } from "@repo/authz";
+import { Database, schema, ProjectRepo, ProjectRepoLive } from "@repo/db";
 import { DatabaseTest } from "@repo/db/testing";
 import { Effect, Layer } from "effect";
-import * as Request from "effect/http/HttpServerRequest";
-import * as Response from "effect/http/HttpServerResponse";
-import { analyticsRoute } from "../src/http/analytics/analytics.ts";
+import { HttpApi } from "effect/http-api";
+import { analyticsGroup } from "../src/http/analytics/analytics.ts";
+import { apiClient } from "./support/http-api.ts";
 import { eq } from "drizzle-orm";
 
 const range = "from=2026-10-25T00:00:00.000Z&to=2026-10-26T00:00:00.000Z&granularity=hour";
@@ -37,16 +39,15 @@ const call = (path: string, token: string, filters = range) =>
 
     if (token) headers.set("cookie", yield* Effect.promise(() => cookie(token)));
 
-    return Response.toWeb(
-      yield* analyticsRoute.pipe(
-        Effect.provideService(
-          Request.HttpServerRequest,
-          Request.fromWeb(
-            new globalThis.Request(`http://localhost${path}?${filters}`, { headers }),
-          ),
-        ),
-      ),
+    const services = yield* Effect.context<
+      Auth | Authorization | ProjectRepo | AnalyticsQuery | AnalyticsDrilldowns
+    >();
+    const send = yield* apiClient(
+      HttpApi.make("RemoteCache").add(AnalyticsApi),
+      analyticsGroup(Layer.succeedContext(services)),
     );
+
+    return yield* send(new globalThis.Request(`http://localhost${path}?${filters}`, { headers }));
   });
 
 test("analytics HTTP checks fresh permissions before reading or drilling into tenant data", async () => {
@@ -115,6 +116,9 @@ test("analytics HTTP checks fresh permissions before reading or drilling into te
         ]),
       ]);
       expect((yield* call("/orgs/o/analytics", "")).status).toBe(401);
+      // Sessions are checked before project lookups, so anonymous callers cannot probe IDs.
+      expect((yield* call("/projects/missing/analytics", "")).status).toBe(401);
+      expect((yield* call("/projects/missing/analytics", "auditor")).status).toBe(404);
       expect((yield* call("/orgs/o/analytics", "outside")).status).toBe(403);
       expect((yield* call("/orgs/o/analytics", "member")).status).toBe(403);
       const allowed = yield* call("/orgs/o/analytics", "auditor");

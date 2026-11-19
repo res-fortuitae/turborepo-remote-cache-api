@@ -1,6 +1,13 @@
 import * as Schema from "effect/Schema";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
-import { Id, NonNegativeInteger, PositiveInteger, TimeRangeQuery, Timestamp } from "./common.ts";
+import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import {
+  Id,
+  NonNegativeInteger,
+  PositiveInteger,
+  QueryPositiveInteger,
+  TimeRangeQuery,
+  Timestamp,
+} from "./common.ts";
 import { ApiErrors } from "./http-errors.ts";
 import { ApiAuthorization } from "./authorization.ts";
 
@@ -52,6 +59,12 @@ export const AnalyticsDrilldownQuery = Schema.Struct({
   limit: PositiveInteger.check(Schema.isLessThanOrEqualTo(100)),
 });
 
+/** {@link AnalyticsDrilldownQuery} as URL query parameters. */
+export const AnalyticsDrilldownParams = Schema.Struct({
+  ...AnalyticsDrilldownQuery.fields,
+  limit: QueryPositiveInteger.check(Schema.isLessThanOrEqualTo(100)),
+});
+
 export const AnalyticsDrilldownRow = Schema.Struct({
   ts: Schema.optional(Timestamp),
   hash: Schema.optional(Schema.String),
@@ -90,11 +103,13 @@ export const AnalyticsApi = HttpApiGroup.make("analytics")
     }),
     HttpApiEndpoint.get("drilldown", "/projects/:id/analytics/drilldown", {
       params: { id: Id },
-      query: AnalyticsDrilldownQuery,
+      query: AnalyticsDrilldownParams,
       success: AnalyticsDrilldownResponse,
       error: ApiErrors,
     }),
   )
+  // Unknown or repeated filters are rejected rather than silently ignored.
+  .annotate(HttpApi.QueryParseOptions, { onExcessProperty: "error" })
   .middleware(ApiAuthorization);
 
 export type AnalyticsResponse = typeof AnalyticsResponse.Type;

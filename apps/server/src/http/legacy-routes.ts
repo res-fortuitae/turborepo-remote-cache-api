@@ -2,7 +2,6 @@ import { Anomalies } from "@repo/artifacts";
 import { anomalyPath, anomaliesRoute } from "./admin/anomalies.ts";
 import { ExchangeAnomalies, DeveloperTokensLive, DpopVerifierLive } from "@repo/credentials";
 import { quotaPath, quotasRoute } from "./admin/quotas.ts";
-import { analyticsPath, analyticsRoute } from "./analytics/analytics.ts";
 import { healthRoute } from "./instance/health.ts";
 import { selftestRoute } from "./instance/selftest.ts";
 import { developerTokenRoute } from "./tokens/developer-tokens.ts";
@@ -29,7 +28,6 @@ import {
 import { AuthorizationCeilings } from "@repo/authz";
 import { isProjectsPath, projectsRoute } from "./admin/projects.ts";
 import { cacheTokenJwksRoute, oidcRoute } from "./tokens/oidc.ts";
-import { AnalyticsQueryLive } from "@repo/analytics";
 import { capabilitiesRoute } from "./instance/capabilities.ts";
 import * as Layer from "effect/Layer";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
@@ -52,7 +50,6 @@ export const makeLegacyRoutes = (layers: ServerLayers) => {
     coordinatorLayer,
     rateLimitLayer,
     auditLayer,
-    drilldownLayer,
     authorizationLayer,
     verifierLayer,
     authLayer,
@@ -226,23 +223,6 @@ export const makeLegacyRoutes = (layers: ServerLayers) => {
     ),
   );
 
-  const analytics = analyticsRoute.pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        authLayer,
-        authorizationLayer,
-        ProjectRepoLive,
-        AnalyticsQueryLive,
-        drilldownLayer,
-      ).pipe(Layer.provide(databaseLayer)),
-    ),
-    Effect.catchCause(() =>
-      HttpServerResponse.json(
-        { message: "Analytics unavailable" },
-        { status: 503, headers: { "cache-control": "no-store" } },
-      ),
-    ),
-  );
   const report = capabilitiesRoute(
     capabilities,
     env.LEGACY_TOKEN_ENABLED ? token : undefined,
@@ -289,8 +269,6 @@ export const makeLegacyRoutes = (layers: ServerLayers) => {
     if (pathname === "/tokens/dev") return yield* developerTokens;
 
     if (pathname === "/api/instance/capabilities") return yield* report;
-
-    if (analyticsPath.test(pathname)) return yield* analytics;
 
     if (purgePath.test(pathname)) return yield* purge;
 

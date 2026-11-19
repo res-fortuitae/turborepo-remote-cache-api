@@ -1,4 +1,6 @@
+import { AnalyticsQueryLive } from "@repo/analytics";
 import { AuditReaderLive } from "@repo/audit";
+import { ProjectRepoLive } from "@repo/db";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
@@ -8,6 +10,7 @@ import * as Scope from "effect/Scope";
 import type { ServerLayers } from "../layers/index.ts";
 import { allowedMethods, apiRoutes, ServerApi } from "./api.ts";
 import type { HttpApi, HttpApiGroup } from "effect/http-api";
+import { analyticsGroup } from "./analytics/analytics.ts";
 import { auditGroup } from "./audit/audit.ts";
 import { makeLegacyRoutes } from "./legacy-routes.ts";
 import { withSecurityHeaders } from "./middleware/security-headers.ts";
@@ -17,13 +20,24 @@ const RouterConfig = Layer.succeed(HttpRouter.RouterConfig, { ignoreTrailingSlas
 
 /** Each API group with the domain layers its handlers use. */
 const apiGroups = (layers: ServerLayers) =>
-  auditGroup(
-    Layer.mergeAll(
-      layers.authLayer,
-      layers.authorizationLayer,
-      layers.auditLayer,
-      AuditReaderLive.pipe(Layer.provide(layers.historyLayer)),
-    ).pipe(Layer.provide(layers.databaseLayer)),
+  Layer.mergeAll(
+    auditGroup(
+      Layer.mergeAll(
+        layers.authLayer,
+        layers.authorizationLayer,
+        layers.auditLayer,
+        AuditReaderLive.pipe(Layer.provide(layers.historyLayer)),
+      ).pipe(Layer.provide(layers.databaseLayer)),
+    ),
+    analyticsGroup(
+      Layer.mergeAll(
+        layers.authLayer,
+        layers.authorizationLayer,
+        ProjectRepoLive,
+        AnalyticsQueryLive,
+        layers.drilldownLayer,
+      ).pipe(Layer.provide(layers.databaseLayer)),
+    ),
   );
 
 /**
