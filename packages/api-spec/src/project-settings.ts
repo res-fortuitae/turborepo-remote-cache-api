@@ -4,7 +4,7 @@ import {
   ArtifactSigningStatus,
   QuotaReport,
   QuotaSettings,
-} from "./admin.ts";
+} from "./admin/index.ts";
 import { AnomalyReport, AnomalySettingsRequest } from "./anomalies.ts";
 import { ApiAuthorization } from "./authorization.ts";
 import { Id } from "./common.ts";

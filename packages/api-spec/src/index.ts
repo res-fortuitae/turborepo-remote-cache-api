@@ -8,7 +8,7 @@ export * from "./cache.ts";
 
 export * from "./oidc.ts";
 
-export * from "./admin.ts";
+export * from "./admin/index.ts";
 
 export * from "./analytics.ts";
 
@@ -17,7 +17,7 @@ export * from "./audit.ts";
 import { HttpApi } from "effect/http-api";
 import { CacheApi } from "./cache.ts";
 import { DeveloperTokenApi, OidcApi } from "./oidc.ts";
-import { AdminApi } from "./admin.ts";
+import { AdminApi } from "./admin/index.ts";
 import { AnalyticsApi } from "./analytics.ts";
 import { AuditApi } from "./audit.ts";
 import { InstanceApi } from "./instance.ts";
