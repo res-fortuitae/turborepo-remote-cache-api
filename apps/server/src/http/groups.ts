@@ -13,10 +13,6 @@ import * as Layer from "effect/Layer";
 import type { ServerLayers } from "../layers/index.ts";
 import { projectsGroup } from "./admin/projects.ts";
 import { projectSettingsGroup } from "./admin/settings.ts";
-import { anomaliesRoute } from "./admin/anomalies.ts";
-import { artifactSigningRoute } from "./admin/artifact-signing.ts";
-import { purgeRoute } from "./admin/purge.ts";
-import { quotasRoute } from "./admin/quotas.ts";
 import { AuthorizationCeilings } from "@repo/authz";
 import { analyticsGroup } from "./analytics/analytics.ts";
 import { authRoutes } from "./auth/auth.ts";
@@ -52,7 +48,7 @@ export const apiGroups = (layers: ServerLayers) =>
     developerTokensGroup(layers.developerTokensLayer),
     instanceGroup(instanceHandlers(layers)),
     projectsGroup(Layer.mergeAll(layers.authLayer, layers.projectsLayer)),
-    projectSettingsGroup(projectSettingsHandlers(layers)),
+    projectSettingsGroup(projectSettingsLayers(layers)),
   );
 
 /** The instance handlers: health probes, the capability report and the self-test. */
@@ -117,71 +113,28 @@ const instanceHandlers = (layers: ServerLayers) => {
   return { health, capabilities: report, selftest };
 };
 
-/** The project settings handlers: quotas, anomalies, artifact signing and purges. */
-const projectSettingsHandlers = (layers: ServerLayers) => {
-  const anomalySettings = anomaliesRoute.pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        layers.anomaliesLayer,
-        layers.authLayer,
-        layers.authorizationLayer,
-        InstanceSettingsRepoLive,
-        Layer.succeed(AuthorizationCeilings, layers.env.IDENTITY_CEILINGS),
-      ),
-    ),
-    Effect.provide(layers.databaseLayer),
-  );
-
-  const quotaSettings = quotasRoute.pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        layers.quotasLayer,
-        layers.authLayer,
-        layers.authorizationLayer,
-        InstanceSettingsRepoLive,
-        Layer.succeed(AuthorizationCeilings, layers.env.IDENTITY_CEILINGS),
-      ),
-    ),
-    Effect.provide(layers.databaseLayer),
-  );
-
-  const signingSettings = artifactSigningRoute.pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        layers.artifactSigningLayer,
-        layers.authLayer,
-        layers.authorizationLayer,
-        layers.databaseLayer,
-        InstanceSettingsRepoLive.pipe(Layer.provide(layers.databaseLayer)),
-        Layer.succeed(AuthorizationCeilings, layers.env.IDENTITY_CEILINGS),
-      ),
-    ),
-    Effect.provide(layers.databaseLayer),
-  );
-
-  const purge = purgeRoute.pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        layers.incidentLayer,
-        layers.authLayer,
-        layers.authorizationLayer,
-        ProjectRepoLive,
-        InstanceSettingsRepoLive,
-      ).pipe(Layer.provideMerge(layers.databaseLayer)),
-    ),
-    Effect.catch(() =>
-      HttpServerResponse.json(
-        { message: "Purge unavailable" },
-        { status: 503, headers: { "cache-control": "no-store" } },
-      ),
-    ),
+/** Each project settings area's domain layer, with the session and permission services. */
+const projectSettingsLayers = (layers: ServerLayers) => {
+  const ceilings = Layer.succeed(AuthorizationCeilings, layers.env.IDENTITY_CEILINGS);
+  const access = Layer.mergeAll(
+    layers.authLayer,
+    layers.authorizationLayer,
+    InstanceSettingsRepoLive,
   );
 
   return {
-    quotas: quotaSettings,
-    anomalies: anomalySettings,
-    signing: signingSettings,
-    purges: purge,
+    quotas: Layer.mergeAll(layers.quotasLayer, access, ceilings).pipe(
+      Layer.provideMerge(layers.databaseLayer),
+    ),
+    anomalies: Layer.mergeAll(layers.anomaliesLayer, access, ceilings).pipe(
+      Layer.provideMerge(layers.databaseLayer),
+    ),
+    signing: Layer.mergeAll(layers.artifactSigningLayer, access, ceilings).pipe(
+      Layer.provideMerge(layers.databaseLayer),
+    ),
+    purges: Layer.mergeAll(layers.incidentLayer, access, ProjectRepoLive).pipe(
+      Layer.provideMerge(layers.databaseLayer),
+    ),
   };
 };
 

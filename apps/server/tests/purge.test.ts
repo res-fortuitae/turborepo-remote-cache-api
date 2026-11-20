@@ -6,19 +6,20 @@ import {
   PurgeInventory,
   ArtifactPurger,
   PurgeJobs,
+  Quotas,
+  Anomalies,
 } from "@repo/artifacts";
+import { ArtifactSigning } from "@repo/credentials";
 import { AuditLogD1Only } from "@repo/audit";
 import { AuthTest } from "@repo/auth/testing";
-import { AuthorizationDatabaseLive } from "@repo/authz";
+import { AuthorizationCeilings, AuthorizationDatabaseLive } from "@repo/authz";
 import { Database, ProjectRepoLive, InstanceSettingsRepoLive, schema } from "@repo/db";
 import { DatabaseTest } from "@repo/db/testing";
 import { AuthorizationAuditLive } from "@repo/projects";
 import { defaultInstancePolicy, CanonicalOrigin } from "@repo/deploy-config";
 import { Effect, Layer } from "effect";
-import * as Request from "effect/http/HttpServerRequest";
-import * as Response from "effect/http/HttpServerResponse";
 import { PurgeJobsLive } from "../src/layers/purge-jobs.ts";
-import { purgeRoute } from "../src/http/admin/purge.ts";
+import { settingsClient, unused } from "./support/settings.ts";
 
 const jobs = PurgeJobsLive.pipe(Layer.provide(AuditLogD1Only), Layer.provideMerge(DatabaseTest));
 const incident = IncidentPurgeLive.pipe(
@@ -38,6 +39,10 @@ const incident = IncidentPurgeLive.pipe(
   ),
 );
 const layer = Layer.mergeAll(
+  unused(Quotas),
+  unused(Anomalies),
+  unused(ArtifactSigning),
+  Layer.succeed(AuthorizationCeilings, {}),
   incident,
   jobs,
   AuthTest,
@@ -106,6 +111,7 @@ test("purge routes require a live session, origin and project administration; jo
         crypto.subtle.sign("HMAC", key, new TextEncoder().encode("token")),
       );
       const cookie = `better-auth.session_token=${encodeURIComponent(`token.${btoa(String.fromCharCode(...new Uint8Array(signature)))}`)}`;
+      const client = yield* settingsClient;
       const serve = (
         path: string,
         method: string,
@@ -113,20 +119,13 @@ test("purge routes require a live session, origin and project administration; jo
         origin = "http://localhost",
         body = "{}",
       ) =>
-        purgeRoute.pipe(
-          Effect.provideService(
-            Request.HttpServerRequest,
-            Request.fromWeb(
-              new globalThis.Request(`http://localhost${path}`, {
-                method,
-                headers: { cookie: cookieValue, origin, "content-type": "application/json" },
-                ...(method === "POST" ? { body } : {}),
-              }),
-            ),
-          ),
-          Effect.provideService(CanonicalOrigin, "http://localhost"),
-          Effect.map(Response.toWeb),
-        );
+        client(
+          new Request(`http://localhost${path}`, {
+            method,
+            headers: { cookie: cookieValue, origin, "content-type": "application/json" },
+            ...(method === "POST" ? { body } : {}),
+          }),
+        ).pipe(Effect.provideService(CanonicalOrigin, "http://localhost"));
       expect((yield* serve("/projects/p/purges", "POST", "")).status).toBe(401);
       expect((yield* serve("/projects/p/purges", "POST", cookie, "https://evil.test")).status).toBe(
         403,

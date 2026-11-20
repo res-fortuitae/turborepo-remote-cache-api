@@ -1,5 +1,6 @@
 import { ApiAuthorization, BadRequest } from "@repo/api-spec";
 import * as Effect from "effect/Effect";
+import * as HttpHeaders from "effect/http/Headers";
 import { HttpApiError } from "effect/http-api";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
@@ -8,6 +9,31 @@ import * as Stream from "effect/Stream";
 /** Request body limits by `group.endpoint`; every other API body is JSON up to 16 KiB. */
 const bodyLimits: Record<string, number> = { "oidc.exchange": 24_576 };
 const defaultBodyLimit = 16_384;
+
+/**
+ * The 400 message for an invalid body, by `group.endpoint`, where clients
+ * show the server's message; every other invalid input is "Invalid request …".
+ */
+const invalidPayloadMessages: Record<string, string> = {
+  "projectSettings.configureProjectQuotas": "Invalid quota settings",
+  "projectSettings.configureOrgQuotas": "Invalid quota settings",
+  "projectSettings.updateAnomalySettings": "Invalid anomaly settings",
+  "projectSettings.updateArtifactSigning": "Invalid signing settings",
+  "projectSettings.startPurge": "Invalid purge filter",
+};
+
+/**
+ * Groups whose bodies are JSON whatever their Content-Type says: their
+ * handlers once parsed the raw body, so released clients may send none.
+ */
+const jsonBodyGroups = new Set(["projectSettings"]);
+
+const asJson = (request: HttpServerRequest.HttpServerRequest) =>
+  request.modify({
+    headers: HttpHeaders.set(request.headers, "content-type", "application/json"),
+  });
+
+const responseKinds = new Set(["Body", "ResponseHeaders"]);
 
 class BodyTooLarge extends Error {}
 
@@ -62,24 +88,36 @@ const boundBody = (request: HttpServerRequest.HttpServerRequest, limit: number) 
  */
 export const ApiAuthorizationLive = Layer.succeed(
   ApiAuthorization,
-  (handler, { endpoint, group }) =>
-    Effect.gen(function* () {
+  (handler, { endpoint, group }) => {
+    const key = `${group.identifier}.${endpoint.identifier}`;
+
+    return Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
+
+      if (request.method === "GET" || request.method === "HEAD") return yield* handler;
 
       // Headers cannot prove a body is absent; the Web request's own body can.
       const hasBody = !(request.source instanceof Request) || request.source.body !== null;
+      const bounded = hasBody
+        ? yield* boundBody(request, bodyLimits[key] ?? defaultBodyLimit)
+        : request;
 
-      if (request.method === "GET" || request.method === "HEAD" || !hasBody) return yield* handler;
-
-      const limit = bodyLimits[`${group.identifier}.${endpoint.identifier}`] ?? defaultBodyLimit;
-      const bounded = yield* boundBody(request, limit);
-
-      return yield* Effect.provideService(handler, HttpServerRequest.HttpServerRequest, bounded);
+      return yield* Effect.provideService(
+        handler,
+        HttpServerRequest.HttpServerRequest,
+        jsonBodyGroups.has(group.identifier) ? asJson(bounded) : bounded,
+      );
     }).pipe(
       Effect.mapError((error) =>
-        HttpApiError.HttpApiSchemaError.is(error)
-          ? new BadRequest({ message: `Invalid request ${error.kind.toLowerCase()}` })
+        // Response encoding failures are the server's bug: they stay a 500.
+        HttpApiError.HttpApiSchemaError.is(error) && !responseKinds.has(error.kind)
+          ? new BadRequest({
+              message:
+                (error.kind === "Payload" ? invalidPayloadMessages[key] : undefined) ??
+                `Invalid request ${error.kind.toLowerCase()}`,
+            })
           : error,
       ),
-    ),
+    );
+  },
 );

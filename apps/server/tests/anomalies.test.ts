@@ -2,12 +2,12 @@ import { AnomaliesTest } from "@repo/artifacts/testing";
 import { AuthTest } from "@repo/auth/testing";
 import { AuthorizationCeilings } from "@repo/authz";
 import { AuthorizationTest } from "@repo/authz/testing";
-import * as HttpServerRequest from "effect/http/HttpServerRequest";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { anomaliesRoute } from "../src/http/admin/anomalies.ts";
+import { IncidentPurge, Quotas } from "@repo/artifacts";
+import { ArtifactSigning } from "@repo/credentials";
+import { sessionCookie, settingsClient, unused } from "./support/settings.ts";
 /* oxlint-disable t3code/no-manual-effect-runtime-in-tests -- Bun entry point exercises migrated SQLite and real Effect layers. */
 import { expect, test } from "bun:test";
-import { Database, InstanceSettingsRepoLive, schema } from "@repo/db";
+import { Database, InstanceSettingsRepoLive, ProjectRepo, schema } from "@repo/db";
 import { DatabaseTest } from "@repo/db/testing";
 import { AuditLogTest } from "@repo/audit/testing";
 import { CoordinatorClient, CoordinatorClientTest, CoordinatorError } from "@repo/coordinator";
@@ -207,6 +207,10 @@ test("management requires authentication, project administration and same-origin
     InstanceSettingsRepoLive.pipe(Layer.provide(layer)),
     Layer.succeed(AuthorizationCeilings, {}),
     Layer.succeed(CanonicalOrigin, "https://cache.test"),
+    unused(Quotas),
+    unused(ArtifactSigning),
+    unused(IncidentPurge),
+    unused(ProjectRepo),
   );
   await Effect.runPromise(
     Effect.gen(function* () {
@@ -234,45 +238,30 @@ test("management requires authentication, project administration and same-origin
           .insert(schema.member)
           .values({ id: "m", organizationId: "o", userId: "u", role: "owner", createdAt: now }),
       ]);
-      const cookie = yield* Effect.promise(async () => {
-        const key = await crypto.subtle.importKey(
-          "raw",
-          new TextEncoder().encode("auth-test-secret-0123456789abcdef0123456789"),
-          { name: "HMAC", hash: "SHA-256" },
-          false,
-          ["sign"],
-        );
-        const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("token"));
-        return `better-auth.session_token=${encodeURIComponent(`token.${btoa(String.fromCharCode(...new Uint8Array(signature)))}`)}`;
-      });
+      const cookie = yield* sessionCookie("token");
+      const client = yield* settingsClient;
       const serve = (method: string, signed: boolean, origin = "https://cache.test") =>
-        anomaliesRoute.pipe(
-          Effect.provideService(
-            HttpServerRequest.HttpServerRequest,
-            HttpServerRequest.fromWeb(
-              new Request("https://cache.test/projects/p/anomalies", {
-                method,
-                headers: {
-                  cookie: signed ? cookie : "",
-                  origin,
-                  "content-type": "application/json",
-                },
-                body:
-                  method === "POST"
-                    ? JSON.stringify({
-                        enabled: true,
-                        readOnlyOnAlert: true,
-                        revokeOnAlert: false,
-                        minHourlyWrites: 100,
-                        volumeMultiplier: 5,
-                        maxExchangeIPs: 20,
-                        resume: false,
-                      })
-                    : undefined,
-              }),
-            ),
-          ),
-          Effect.map(HttpServerResponse.toWeb),
+        client(
+          new Request("https://cache.test/projects/p/anomalies", {
+            method,
+            headers: {
+              cookie: signed ? cookie : "",
+              origin,
+              "content-type": "application/json",
+            },
+            body:
+              method === "POST"
+                ? JSON.stringify({
+                    enabled: true,
+                    readOnlyOnAlert: true,
+                    revokeOnAlert: false,
+                    minHourlyWrites: 100,
+                    volumeMultiplier: 5,
+                    maxExchangeIPs: 20,
+                    resume: false,
+                  })
+                : undefined,
+          }),
         );
       expect((yield* serve("GET", false)).status).toBe(401);
       expect((yield* serve("GET", true)).status).toBe(200);
