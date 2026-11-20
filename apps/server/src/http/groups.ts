@@ -8,9 +8,9 @@ import {
   schema,
 } from "@repo/db";
 import * as Effect from "effect/Effect";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import type { ServerLayers } from "../layers/index.ts";
+import { orUnavailable } from "./api-errors.ts";
 import { projectsGroup } from "./admin/projects.ts";
 import { projectSettingsGroup } from "./admin/settings.ts";
 import { AuthorizationCeilings } from "@repo/authz";
@@ -88,27 +88,15 @@ const instanceHandlers = (layers: ServerLayers) => {
         InstanceSettingsRepoLive,
       ).pipe(Layer.provideMerge(layers.databaseLayer)),
     ),
-    Effect.catch(() =>
-      HttpServerResponse.json(
-        { code: "selftest_unavailable" },
-        { status: 503, headers: { "cache-control": "no-store" } },
-      ),
-    ),
+    // The self-test's layers can fail to build, such as on a missing secret.
+    orUnavailable("Self-test unavailable", "selftest_unavailable"),
   );
 
   const report = capabilitiesRoute(
     layers.capabilities,
     layers.env.LEGACY_TOKEN_ENABLED ? layers.token : undefined,
     layers.authLayer,
-  ).pipe(
-    Effect.provide(layers.rateLimitLayer),
-    Effect.catch(() =>
-      HttpServerResponse.json(
-        { code: "internal_error" },
-        { status: 500, headers: { "cache-control": "no-store" } },
-      ),
-    ),
-  );
+  ).pipe(Effect.provide(layers.rateLimitLayer));
 
   return { health, capabilities: report, selftest };
 };

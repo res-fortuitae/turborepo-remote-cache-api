@@ -11,7 +11,9 @@ import {
 import { AuthError, Unauthenticated } from "@repo/auth";
 import { AuthzError } from "@repo/authz";
 import * as Effect from "effect/Effect";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import type * as Layer from "effect/Layer";
+import type { ApiError } from "./cache/responses.ts";
 
 /** Failures from the Auth and Authorization services, shared by every API route. */
 type SharedFailure = Unauthenticated | AuthError | AuthzError;
@@ -98,12 +100,38 @@ const orContractError =
     );
 
 /** Report every remaining failure as a 503 with `message`; see `orContractError`. */
-export const orUnavailable = (message: string) =>
-  orContractError(() => new ServiceUnavailable({ message }));
+export const orUnavailable = (message: string, code?: string) =>
+  orContractError(() => new ServiceUnavailable({ message, ...(code ? { code } : {}) }));
 
 /** Report every remaining failure as a 500 with `message`; see `orContractError`. */
-export const orInternalError = (message: string) =>
-  orContractError(() => new InternalError({ message }));
+export const orInternalError = (message: string, code?: string) =>
+  orContractError(() => new InternalError({ message, ...(code ? { code } : {}) }));
+
+/**
+ * A 429 or 503 contract error as a response, with the `retry-after` header
+ * that the contract's error encoding cannot carry.
+ */
+export const retryLater = (error: RateLimited | ServiceUnavailable, retryAfter?: number) =>
+  HttpServerResponse.jsonUnsafe(
+    {
+      _tag: error._tag,
+      code: error.code ?? (error._tag === "RateLimited" ? "rate_limited" : "service_unavailable"),
+      message: error.message,
+    },
+    {
+      status: error._tag === "RateLimited" ? 429 : 503,
+      headers: retryAfter === undefined ? {} : { "retry-after": String(retryAfter) },
+    },
+  );
+
+/** A request guard's refusal, with the limiter's `retry-after`. */
+export const guardResponse = (error: ApiError) =>
+  retryLater(
+    error.status === 429
+      ? new RateLimited({ code: error.code, message: error.message })
+      : new ServiceUnavailable({ code: error.code, message: error.message }),
+    error.retryAfter,
+  );
 
 /**
  * Drop `undefined` fields from plain objects and arrays, deeply.

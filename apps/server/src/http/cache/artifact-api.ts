@@ -27,9 +27,14 @@ export const artifactApi = <R>(deps: ApiDependencies<R>) => {
   );
   let handler: Effect.Success<ReturnType<typeof build>> | undefined;
   // The router lives as long as the returned handler, like the Worker's for its isolate.
+  // A fresh memo map keeps it apart from the router serving the self-test's own request,
+  // whose context would otherwise hand back that router to register these routes on.
   const build = () =>
     Effect.flatMap(Scope.make(), (scope) =>
-      HttpRouter.toHttpEffect(app).pipe(Scope.provide(scope)),
+      HttpRouter.toHttpEffect(app).pipe(
+        Scope.provide(scope),
+        Effect.provideService(Layer.CurrentMemoMap, Layer.makeMemoMapUnsafe()),
+      ),
     );
 
   const serve = Effect.suspend(() =>

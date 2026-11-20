@@ -23,6 +23,7 @@ import { Capabilities, capabilityLayers } from "../src/config/capabilities.ts";
 import { ApiError, artifactApi } from "../src/http/cache/artifact-api.ts";
 import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
 import { memoryBucket } from "./support/in-process.ts";
+import { instanceClient } from "./support/instance.ts";
 
 const decodeCapabilities = Schema.decodeUnknownSync(CapabilityReport);
 
@@ -33,26 +34,22 @@ const report = resolveCapabilities(
 
 const token = Redacted.make("capabilities-test-token");
 
-const request = async (
-  headers: Record<string, string> = {},
-  method = "GET",
-  legacyEnabled = true,
-) => {
-  const response = await Effect.runPromise(
-    capabilitiesRoute(report, legacyEnabled ? token : undefined, AuthTest).pipe(
-      Effect.provide(RateLimiterTest),
-      Effect.provideService(
-        HttpServerRequest.HttpServerRequest,
-        HttpServerRequest.fromWeb(
-          new Request("http://localhost/api/instance/capabilities", { headers, method }),
-        ),
-      ),
-      Effect.scoped,
-    ),
-  );
+/** Serve the capability report through the instance group, as the Worker does. */
+const serve = <E, R>(
+  legacyToken: Redacted.Redacted<string> | undefined,
+  authLayer: Layer.Layer<Auth, E, R>,
+) => instanceClient({ capabilities: capabilitiesRoute(report, legacyToken, authLayer) });
 
-  return HttpServerResponse.toWeb(response);
-};
+const request = (headers: Record<string, string> = {}, method = "GET", legacyEnabled = true) =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const client = yield* serve(legacyEnabled ? token : undefined, AuthTest);
+
+      return yield* client(
+        new Request("http://localhost/api/instance/capabilities", { headers, method }),
+      );
+    }).pipe(Effect.provide(RateLimiterTest)),
+  );
 
 test("doctor receives a versioned, non-cacheable capability report", async () => {
   const response = await request({ authorization: "Bearer capabilities-test-token" });
@@ -101,17 +98,13 @@ test("signed-in sessions can read capabilities when legacy authentication is dis
       const signature = createHmac("sha256", "auth-test-secret-0123456789abcdef0123456789")
         .update(token)
         .digest("base64");
-      const response = yield* capabilitiesRoute(report, undefined, AuthTest).pipe(
-        Effect.provideService(
-          HttpServerRequest.HttpServerRequest,
-          HttpServerRequest.fromWeb(
-            new Request("http://localhost/api/instance/capabilities", {
-              headers: {
-                cookie: `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`,
-              },
-            }),
-          ),
-        ),
+      const client = yield* serve(undefined, AuthTest);
+      const response = yield* client(
+        new Request("http://localhost/api/instance/capabilities", {
+          headers: {
+            cookie: `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`,
+          },
+        }),
       );
 
       expect(response.status).toBe(200);
@@ -122,27 +115,23 @@ test("capabilities return 429 before initializing session auth when the IP budge
   Effect.runPromise(
     Effect.gen(function* () {
       const authLayer = Layer.effect(Auth, Effect.die("Session auth must be lazy"));
+      const client = yield* serve(token, authLayer);
       const call = (headers: Record<string, string>) =>
-        capabilitiesRoute(report, token, authLayer).pipe(
-          Effect.provideService(
-            HttpServerRequest.HttpServerRequest,
-            HttpServerRequest.fromWeb(
-              new Request("http://localhost/api/instance/capabilities", {
-                headers: {
-                  "cf-connecting-ip": "192.0.2.1",
-                  ...headers,
-                },
-              }),
-            ),
-          ),
+        client(
+          new Request("http://localhost/api/instance/capabilities", {
+            headers: {
+              "cf-connecting-ip": "192.0.2.1",
+              ...headers,
+            },
+          }),
         );
       for (let i = 0; i < 30; i++)
         expect((yield* call({ authorization: "Bearer capabilities-test-token" })).status).toBe(200);
 
       const limited = yield* call({});
       expect(limited.status).toBe(429);
-      expect(limited.headers["retry-after"]).toBe("60");
-      expect(limited.headers["cache-control"]).toBe("no-store");
+      expect(limited.headers.get("retry-after")).toBe("60");
+      expect(limited.headers.get("cache-control")).toBe("no-store");
     }).pipe(Effect.provide(RateLimiterTest)),
   ));
 

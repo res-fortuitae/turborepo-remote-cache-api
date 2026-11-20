@@ -9,13 +9,12 @@ import { RateLimiterTest } from "@repo/ratelimit";
 import { HealthReport, SelfTestReport } from "@repo/shared";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
-import * as HttpServerRequest from "effect/http/HttpServerRequest";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { healthRoute } from "../src/http/instance/health.ts";
 import { selftestRoute } from "../src/http/instance/selftest.ts";
 import { memoryBucket } from "./support/in-process.ts";
+import { instanceClient } from "./support/instance.ts";
 
-const healthRequest = HttpServerRequest.fromWeb(new Request("http://localhost/healthz"));
+const healthRequest = () => new Request("http://localhost/healthz");
 const healthCapabilities = {
   analytics: false,
   auditHistory: false,
@@ -25,22 +24,24 @@ const healthCapabilities = {
 
 for (const failing of [false, true])
   test(`health reports fixed status with a ${failing ? "failed" : "healthy"} binding`, async () => {
-    const response = await Effect.runPromise(
-      healthRoute(
-        {
-          d1: Effect.void,
-          r2: failing ? Effect.fail("secret exception text") : Effect.void,
-          kv: Effect.void,
-          coordinator: Effect.void,
-        },
-        healthCapabilities,
-      ).pipe(
-        Effect.provide(RateLimiterTest),
-        Effect.provideService(HttpServerRequest.HttpServerRequest, healthRequest),
-      ),
+    const web = await Effect.runPromise(
+      Effect.gen(function* () {
+        const client = yield* instanceClient({
+          health: healthRoute(
+            {
+              d1: Effect.void,
+              r2: failing ? Effect.fail("secret exception text") : Effect.void,
+              kv: Effect.void,
+              coordinator: Effect.void,
+            },
+            healthCapabilities,
+          ),
+        });
+
+        return yield* client(healthRequest());
+      }).pipe(Effect.provide(RateLimiterTest)),
     );
-    expect(response.status).toBe(failing ? 503 : 200);
-    const web = HttpServerResponse.toWeb(response);
+    expect(web.status).toBe(failing ? 503 : 200);
     const text = await web.text();
     expect(text).not.toContain("secret exception");
     expect(Schema.decodeUnknownSync(HealthReport)(JSON.parse(text)).healthy).toBe(!failing);
@@ -53,15 +54,23 @@ test("a rate-limited health request skips all binding probes", () =>
       const probe = Effect.sync(() => {
         calls++;
       });
-      const health = healthRoute(
-        { d1: probe, r2: probe, kv: probe, coordinator: probe },
-        healthCapabilities,
-      ).pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, healthRequest));
+      const client = yield* instanceClient({
+        health: healthRoute(
+          { d1: probe, r2: probe, kv: probe, coordinator: probe },
+          healthCapabilities,
+        ),
+      });
+      const health = Effect.suspend(() => client(healthRequest()));
       for (let i = 0; i < 30; i++) expect((yield* health).status).toBe(200);
       const limited = yield* health;
       expect(limited.status).toBe(429);
-      expect(limited.headers["retry-after"]).toBe("60");
-      expect(limited.headers["cache-control"]).toBe("no-store");
+      expect(limited.headers.get("retry-after")).toBe("60");
+      expect(limited.headers.get("cache-control")).toBe("no-store");
+      expect(yield* Effect.promise(() => limited.json())).toEqual({
+        _tag: "RateLimited",
+        code: "rate_limited",
+        message: "Too many requests",
+      });
       expect(calls).toBe(120);
     }).pipe(Effect.provide(RateLimiterTest)),
   ));
@@ -98,23 +107,18 @@ test("admin self-test performs the cache flow, audits, and cleans its isolated n
           expiresAt: new Date(Date.now() + 604800000),
         }),
       ]);
+      const client = yield* instanceClient({ selftest: selftestRoute(bucket) });
       const call = (origin: string) =>
-        selftestRoute(bucket).pipe(
-          Effect.provideService(
-            HttpServerRequest.HttpServerRequest,
-            HttpServerRequest.fromWeb(
-              new Request("http://localhost/api/instance/selftest", {
-                method: "POST",
-                headers: { authorization: "Bearer session", origin },
-              }),
-            ),
-          ),
+        client(
+          new Request("http://localhost/api/instance/selftest", {
+            method: "POST",
+            headers: { authorization: "Bearer session", origin },
+          }),
         );
       expect((yield* call("https://evil.test")).status).toBe(403);
       const response = yield* call("http://localhost");
-      const web = HttpServerResponse.toWeb(response);
       const report = Schema.decodeUnknownSync(SelfTestReport)(
-        yield* Effect.promise(() => web.json()),
+        yield* Effect.promise(() => response.json()),
       );
       expect(report.steps.map((step) => step.name)).toEqual([
         "PUT",
@@ -141,7 +145,7 @@ test("admin self-test performs the cache flow, audits, and cleans its isolated n
       const failed = yield* call("http://localhost");
       expect(failed.status).toBe(503);
       const failedReport = Schema.decodeUnknownSync(SelfTestReport)(
-        yield* Effect.promise(() => HttpServerResponse.toWeb(failed).json()),
+        yield* Effect.promise(() => failed.json()),
       );
       expect(failedReport.ok).toBe(false);
       expect(failedReport.steps.find((step) => step.name === "delete")?.ok).toBe(false);

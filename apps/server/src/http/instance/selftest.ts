@@ -1,3 +1,4 @@
+import { Forbidden, RateLimited, ServiceUnavailable, Unauthorized } from "@repo/api-spec";
 import { Auth, requirePasskeyProof } from "@repo/auth";
 import { AuditLog } from "@repo/audit";
 import { Database, InstanceSettingsRepo } from "@repo/db";
@@ -7,15 +8,22 @@ import { Effect, Redacted } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import { artifactApi, ApiError, safeEqual, type ArtifactBucket } from "../cache/artifact-api.ts";
+import { orUnavailable, retryLater } from "../api-errors.ts";
 import * as EdgeCache from "../cache/edge-cache.ts";
 
-/** Synthetic __selftest namespace has no project row, analytics emitter or quota hooks. */
+/**
+ * Instance administrators exercise the cache flow in a synthetic __selftest
+ * namespace, which has no project row, analytics emitter or quota hooks.
+ * The Origin check, rate limit and authentication run first, in that order.
+ */
 export const selftestRoute = <R>(bucket: ArtifactBucket<R>) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const origin = yield* CanonicalOrigin;
-    if (request.method !== "POST") return HttpServerResponse.empty({ status: 405 });
-    if (request.headers.origin !== origin) return HttpServerResponse.empty({ status: 403 });
+
+    if (request.headers.origin !== origin)
+      return yield* new Forbidden({ message: "A matching Origin header is required" });
+
     const limiter = yield* RateLimiter;
     const rate = yield* limiter
       .check(request.headers["cf-connecting-ip"] ?? "unknown", {
@@ -24,21 +32,28 @@ export const selftestRoute = <R>(bucket: ArtifactBucket<R>) =>
         period: 60,
       })
       .pipe(Effect.result);
+
     if (rate._tag === "Failure")
-      return HttpServerResponse.empty({
-        status: rate.failure._tag === "RateLimited" ? 429 : 503,
-        headers: { "retry-after": "60", "cache-control": "no-store" },
-      });
+      return retryLater(
+        rate.failure._tag === "RateLimited"
+          ? new RateLimited({ message: "Too many self-tests" })
+          : new ServiceUnavailable({ message: "Rate limiter unavailable" }),
+        60,
+      );
+
     const authenticated = yield* (yield* Auth)
       .requireFreshSession(new Headers(request.headers))
       .pipe(Effect.result);
+
     if (authenticated._tag === "Failure")
-      return HttpServerResponse.empty({
-        status: authenticated.failure._tag === "Unauthenticated" ? 401 : 503,
-      });
+      return yield* authenticated.failure._tag === "Unauthenticated"
+        ? new Unauthorized({ message: "A live session is required" })
+        : new ServiceUnavailable({ message: "Authentication unavailable" });
+
     const session = authenticated.success;
     if (session.session.impersonatedBy || !["owner", "admin"].includes(session.user.role ?? ""))
-      return HttpServerResponse.empty({ status: 403 });
+      return yield* new Forbidden({ message: "Instance administrator access required" });
+
     const policy = yield* (yield* InstanceSettingsRepo).policy("");
     // Honor mandatory step-up. Do not create a weaker admin bypass for diagnostics.
     if (policy.requirePasskeyForAdmins) {
@@ -46,7 +61,8 @@ export const selftestRoute = <R>(bucket: ArtifactBucket<R>) =>
       const proof = yield* Effect.tryPromise(() =>
         requirePasskeyProof(database.drizzle, session.session.id, session.user.id),
       ).pipe(Effect.result);
-      if (proof._tag === "Failure") return HttpServerResponse.empty({ status: 403 });
+      if (proof._tag === "Failure")
+        return yield* new Forbidden({ message: "Verify an administrator passkey first" });
     }
     const config = yield* AuthConfig;
     const audit = yield* AuditLog;
@@ -134,16 +150,12 @@ export const selftestRoute = <R>(bucket: ArtifactBucket<R>) =>
         }),
       ),
     );
-    return yield* HttpServerResponse.json(
-      {
-        ok: steps.every((step) => step.ok),
-        requestId,
-        auth: { github: config.github !== undefined, orgCreation: policy.orgCreation },
-        steps,
-      },
-      {
-        status: steps.every((step) => step.ok) ? 200 : 503,
-        headers: { "cache-control": "no-store" },
-      },
-    );
-  });
+    const report = {
+      ok: steps.every((step) => step.ok),
+      requestId,
+      auth: { github: config.github !== undefined, orgCreation: policy.orgCreation },
+      steps,
+    };
+
+    return report.ok ? report : HttpServerResponse.jsonUnsafe(report, { status: 503 });
+  }).pipe(orUnavailable("Self-test unavailable", "selftest_unavailable"));
