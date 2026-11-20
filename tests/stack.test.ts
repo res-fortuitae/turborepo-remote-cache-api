@@ -4,6 +4,7 @@ import { localState } from "alchemy";
 import * as Test from "alchemy/Test/Bun";
 import * as Effect from "effect/Effect";
 import Stack from "../alchemy.run.ts";
+import { loadDeployConfig } from "../apps/server/scripts/config.ts";
 import { describeContract } from "../apps/server/tests/support/contract.ts";
 import { describePermissionMatrix } from "../apps/server/tests/support/permission-matrix.ts";
 import { httpTarget, uniqueTeam } from "../apps/server/tests/support/target.ts";
@@ -22,6 +23,11 @@ import { testTurboRoundTrip } from "../apps/server/tests/support/turbo.ts";
 const enabled = Bun.env.ALCHEMY_TEST === "1";
 const local = !["0", "false", "no", "off"].includes(Bun.env.ALCHEMY_TEST_DEV ?? "");
 const token = Bun.env.TURBO_TOKEN ?? "";
+
+// The deploy config may enable GitHub sign-in, whose secret only production
+// environments hold. Locally the stack needs a value but never calls GitHub.
+if (enabled && local && (await loadDeployConfig()).githubApp && !Bun.env.GITHUB_OAUTH_CLIENT_SECRET)
+  process.env.GITHUB_OAUTH_CLIENT_SECRET = "local-stack-test";
 
 const { deploy, destroy, beforeAll, afterAll } = Test.make({
   providers: Cloudflare.providers(),
