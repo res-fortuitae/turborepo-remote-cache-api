@@ -119,7 +119,7 @@ describe.skipIf(!enabled)(`stack (${local ? "local" : "deployed"})`, () => {
     });
     expect(response.status).toBe(401);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.json()).toEqual({ code: "unauthenticated" });
+    expect(await response.json()).toMatchObject({ _tag: "Unauthorized", code: "unauthenticated" });
   });
 
   test("issues D1-backed device codes to the CLI without a browser Origin", async () => {
