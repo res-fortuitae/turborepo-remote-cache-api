@@ -19,7 +19,7 @@ import type { WorkerBindings } from "../runtime/bindings.ts";
 import type { AuditLayers } from "./audit.ts";
 import type { IdentityLayers } from "./identity.ts";
 import type { PlatformLayers } from "./platform.ts";
-import type { StorageLayers } from "./storage.ts";
+import type { StorageLayers } from "./storage/index.ts";
 
 /** The bindings and layers this module builds on. */
 type Dependencies = Pick<

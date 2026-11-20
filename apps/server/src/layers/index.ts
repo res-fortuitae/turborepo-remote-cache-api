@@ -5,7 +5,7 @@ import { makeAuditLayers } from "./audit.ts";
 import { makeIdentityLayers } from "./identity.ts";
 import { makeNotificationLayers } from "./notifications.ts";
 import { makePlatformLayers } from "./platform.ts";
-import { makeStorageLayers } from "./storage.ts";
+import { makeStorageLayers } from "./storage/index.ts";
 import { makeTokenLayers } from "./tokens.ts";
 
 /**
