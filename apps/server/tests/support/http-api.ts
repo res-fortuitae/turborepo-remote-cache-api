@@ -21,13 +21,30 @@ export const apiClient = <
   R,
   XE = never,
   XR = never,
+  CId extends string = never,
+  CGroups extends HttpApiGroup.Constraint = never,
+  CE = never,
+  CR = never,
 >(
   api: HttpApi.HttpApi<Id, Groups>,
   groups: Layer.Layer<HttpApiGroup.ToService<Id, Groups>, E, R>,
-  extraRoutes?: Layer.Layer<never, XE, XR>,
+  options: {
+    /** Routes outside the contract, such as the JWKS. */
+    readonly extraRoutes?: Layer.Layer<never, XE, XR>;
+    /** Contract endpoints served as routes of their own, such as the OIDC exchange. */
+    readonly contract?: {
+      readonly api: HttpApi.HttpApi<CId, CGroups>;
+      readonly routes: Layer.Layer<never, CE, CR>;
+    };
+  } = {},
 ) =>
   Effect.map(
-    serveRoutes(Layer.mergeAll(apiApp(api, groups, notFound), extraRoutes ?? Layer.empty)),
+    serveRoutes(
+      Layer.mergeAll(
+        apiApp(api, groups, notFound, options.contract),
+        options.extraRoutes ?? Layer.empty,
+      ),
+    ),
     (handle) => (request: Request) =>
       handle.pipe(
         Effect.provideService(

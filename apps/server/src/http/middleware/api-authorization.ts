@@ -7,7 +7,10 @@ import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 
 /** Request body limits by `group.endpoint`; every other API body is JSON up to 16 KiB. */
-const bodyLimits: Record<string, number> = { "oidc.exchange": 24_576 };
+const bodyLimits: Record<string, number> = {
+  "oidc.exchange": 24_576,
+  "oidcAlias.exchange": 24_576,
+};
 const defaultBodyLimit = 16_384;
 
 /**
@@ -26,7 +29,7 @@ const invalidPayloadMessages: Record<string, string> = {
  * Groups whose bodies are JSON whatever their Content-Type says: their
  * handlers once parsed the raw body, so released clients may send none.
  */
-const jsonBodyGroups = new Set(["projectSettings"]);
+const jsonBodyGroups = new Set(["projectSettings", "oidc", "oidcAlias", "developerTokens"]);
 
 const asJson = (request: HttpServerRequest.HttpServerRequest) =>
   request.modify({

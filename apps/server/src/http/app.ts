@@ -9,6 +9,7 @@ import { allowedMethods, apiRoutes, ServerApi } from "./api.ts";
 import type { HttpApi, HttpApiGroup } from "effect/http-api";
 import { apiGroups, extraRoutes } from "./groups.ts";
 import { cacheRoutes } from "./cache/artifacts.ts";
+import { ExchangeApi, exchangeRoutes } from "./tokens/oidc.ts";
 import { withSecurityHeaders } from "./middleware/security-headers.ts";
 
 /** Path matching keeps the optional trailing slash every route has accepted. */
@@ -20,11 +21,11 @@ const RouterConfig = Layer.succeed(HttpRouter.RouterConfig, { ignoreTrailingSlas
  * which answers Turbo's identity probes, CORS preflights and the cache
  * requests its own routes pass on, and 404s the rest.
  */
-const fallback = <Id extends string, Groups extends HttpApiGroup.Constraint, E, R>(
-  api: HttpApi.HttpApi<Id, Groups>,
+const fallback = <E, R>(
+  apis: ReadonlyArray<(pathname: string) => ReadonlyArray<string>>,
   last: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
 ) => {
-  const allowed = allowedMethods(api);
+  const allowed = (pathname: string) => [...new Set(apis.flatMap((api) => api(pathname)))];
 
   return HttpRouter.add(
     "*",
@@ -55,19 +56,48 @@ export const makeHttpApp = (layers: ServerLayers) => {
 
   return serveRoutes(
     Layer.mergeAll(
-      apiApp(ServerApi, apiGroups(layers), cache.fallback),
+      apiApp(ServerApi, apiGroups(layers), cache.fallback, {
+        api: ExchangeApi,
+        routes: exchangeRoutes(layers.oidcExchangeLayer, layers.rateLimitLayer),
+      }),
       cache.routes,
       extraRoutes(layers),
     ),
   ).pipe(Effect.map(Effect.provide(layers.originLayer)));
 };
 
-/** An API's routes, then the 405 rule, then `last` for every other request. */
-export const apiApp = <Id extends string, Groups extends HttpApiGroup.Constraint, E, R, LE, LR>(
+/**
+ * An API's routes and any contract routes served outside it, then the 405
+ * rule for all of them, then `last` for every other request.
+ */
+export const apiApp = <
+  Id extends string,
+  Groups extends HttpApiGroup.Constraint,
+  E,
+  R,
+  LE,
+  LR,
+  XId extends string = never,
+  XGroups extends HttpApiGroup.Constraint = never,
+  XE = never,
+  XR = never,
+>(
   api: HttpApi.HttpApi<Id, Groups>,
   groups: Layer.Layer<HttpApiGroup.ToService<Id, Groups>, E, R>,
   last: Effect.Effect<HttpServerResponse.HttpServerResponse, LE, LR>,
-) => Layer.mergeAll(apiRoutes(api, groups), fallback(api, last));
+  extra?: {
+    readonly api: HttpApi.HttpApi<XId, XGroups>;
+    readonly routes: Layer.Layer<never, XE, XR>;
+  },
+) =>
+  Layer.mergeAll(
+    apiRoutes(api, groups),
+    extra?.routes ?? Layer.empty,
+    fallback(
+      extra ? [allowedMethods(api), allowedMethods(extra.api)] : [allowedMethods(api)],
+      last,
+    ),
+  );
 
 /** Register routes on a router that lives for the isolate, behind the security headers. */
 export const serveRoutes = <E, R>(routes: Layer.Layer<never, E, R>) =>

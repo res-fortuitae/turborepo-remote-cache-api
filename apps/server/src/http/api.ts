@@ -4,7 +4,6 @@ import {
   AuditApi,
   DeveloperTokenApi,
   InstanceApi,
-  OidcApi,
   ProjectSettingsApi,
 } from "@repo/api-spec";
 import * as Effect from "effect/Effect";
@@ -20,13 +19,15 @@ import { ApiAuthorizationLive } from "./middleware/api-authorization.ts";
  *
  * Every contract group except the Turborepo cache API, which the Worker serves
  * as plain `HttpRouter` routes so artifact bodies stream with Turbo's exact
- * headers (see `makeHttpApp`). The API id matches the contract's, so
- * group implementations built against the full contract serve this subset.
+ * headers (see `makeHttpApp`), and the OIDC exchange, which is served as
+ * routes of its own so its per-IP limit runs before the body is read (see
+ * `exchangeRoutes`). The API id matches the contract's, so group
+ * implementations built against the full contract serve this subset.
  */
 export const ServerApi = HttpApi.make("RemoteCache").add(
   AuditApi,
   AnalyticsApi,
-  OidcApi,
+
   DeveloperTokenApi,
   InstanceApi,
   AdminApi,
@@ -38,15 +39,18 @@ const NoStore = HttpRouter.middleware((response) =>
   Effect.map(response, HttpServerResponse.setHeader("cache-control", "no-store")),
 ).layer;
 
+/** What every API route is built with: the contract's middleware, platform services and no-store. */
+export const apiRouteServices = Layer.mergeAll(
+  ApiAuthorizationLive,
+  HttpServer.layerServices,
+  NoStore,
+);
+
 /** Register an API's groups on the router with the contract's middleware. */
 export const apiRoutes = <Id extends string, Groups extends HttpApiGroup.Constraint, E, R>(
   api: HttpApi.HttpApi<Id, Groups>,
   groups: Layer.Layer<HttpApiGroup.ToService<Id, Groups>, E, R>,
-) =>
-  HttpApiBuilder.layer(api).pipe(
-    Layer.provide(groups),
-    Layer.provide([ApiAuthorizationLive, HttpServer.layerServices, NoStore]),
-  );
+) => HttpApiBuilder.layer(api).pipe(Layer.provide(groups), Layer.provide(apiRouteServices));
 
 /** Matches `path` against an endpoint path such as `/orgs/:id/audit`. */
 const pathPattern = (path: string) =>

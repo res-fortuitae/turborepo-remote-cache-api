@@ -48,7 +48,7 @@ import { ExchangeRateLimiter } from "@repo/ratelimit";
 import { artifactApi } from "../src/http/cache/artifact-api.ts";
 import { authorizeProjectCache } from "../src/http/cache/project-cache.ts";
 import { createArtifactCache } from "../src/http/cache/edge-cache.ts";
-import { oidcApi } from "../src/http/tokens/oidc.ts";
+import { exchangeClient } from "./support/exchange.ts";
 import { memoryBucket } from "./support/in-process.ts";
 
 /** Real signatures, database, signer, authz, HTTP, CLI, shipped Node24 Action and real Turbo.
@@ -164,10 +164,13 @@ test("OIDC E2E: Action and CLI write/restore; PR writes and outside/expired iden
     waitUntil: () => Effect.void,
   });
 
+  const exchangeHttp = await runtime.runPromise(exchangeClient());
+
   dispatch = (request) =>
     runtime.runPromise(
       Effect.gen(function* () {
-        if (new URL(request.url).pathname === "/oidc/exchange") return yield* oidcApi;
+        if (new URL(request.url).pathname === "/oidc/exchange")
+          return HttpServerResponse.fromWeb(yield* exchangeHttp(request));
 
         return yield* artifact;
       }).pipe(

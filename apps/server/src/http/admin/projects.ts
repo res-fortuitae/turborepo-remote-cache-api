@@ -1,37 +1,11 @@
-import { Api, BadRequest, Forbidden } from "@repo/api-spec";
+import { Api, Forbidden } from "@repo/api-spec";
 import { Auth } from "@repo/auth";
 import { CanonicalOrigin } from "@repo/deploy-config";
 import { Projects, type ProjectActor } from "@repo/projects";
-import { Effect, Layer, Schema, Stream } from "effect";
+import { Effect, type Layer } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import { apiHandler, orInternalError } from "../api-errors.ts";
-
-const decodeJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Json));
-
-/** Web Request's text/json accessors do not honor Effect's MaxBodySize reference. */
-export const readManagementJson = Effect.fn("Projects.readJson")(function* (
-  request: HttpServerRequest.HttpServerRequest,
-) {
-  const decoder = new TextDecoder();
-  let size = 0;
-
-  const text = yield* Stream.runFoldEffect(
-    request.stream,
-    () => "",
-    (text, chunk) => {
-      size += chunk.byteLength;
-
-      return size > 16_384
-        ? Effect.fail(new BadRequest({ message: "Project request exceeds 16 KiB" }))
-        : Effect.succeed(text + decoder.decode(chunk, { stream: true }));
-    },
-  ).pipe(Effect.mapError(() => new BadRequest({ message: "Invalid or oversized project body" })));
-
-  return yield* decodeJson(text + decoder.decode()).pipe(
-    Effect.mapError(() => new BadRequest({ message: "Invalid JSON body" })),
-  );
-});
 
 /**
  * The signed-in user acting on projects, for authorization and audit.

@@ -51,7 +51,8 @@ import {
   type JSONWebKeySet,
   type JWTPayload,
 } from "jose";
-import { cacheTokenJwksRoute, oidcApi } from "../src/http/tokens/oidc.ts";
+import { cacheTokenJwksRoute } from "../src/http/tokens/oidc.ts";
+import { exchangeClient } from "./support/exchange.ts";
 
 const issuer = GITHUB_ACTIONS_ISSUER;
 const api = "https://cache.test";
@@ -198,22 +199,17 @@ const scenario = (
         }),
       ]);
 
+      const client = yield* exchangeClient();
       const serve: Serve = (body, options = {}) =>
-        oidcApi.pipe(
-          Effect.provideService(
-            HttpServerRequest.HttpServerRequest,
-            HttpServerRequest.fromWeb(
-              new Request(`${api}${options.path ?? "/oidc/exchange"}`, {
-                method: options.method ?? "POST",
-                headers: {
-                  "cf-connecting-ip": "127.0.0.1",
-                  ...(options.dpop === undefined ? {} : { dpop: options.dpop }),
-                },
-                body: options.method === "GET" ? undefined : (options.raw ?? JSON.stringify(body)),
-              }),
-            ),
-          ),
-          Effect.map(HttpServerResponse.toWeb),
+        client(
+          new Request(`${api}${options.path ?? "/oidc/exchange"}`, {
+            method: options.method ?? "POST",
+            headers: {
+              "cf-connecting-ip": "127.0.0.1",
+              ...(options.dpop === undefined ? {} : { dpop: options.dpop }),
+            },
+            body: options.method === "GET" ? undefined : (options.raw ?? JSON.stringify(body)),
+          }),
         );
 
       yield* task(serve, (key) => {
@@ -436,10 +432,14 @@ test("IP/org limits, invalid or oversized JSON and methods have safe no-store re
       expect(org.headers.get("retry-after")).toBe("60");
       limit("");
 
+      // The contract rejects invalid and oversized bodies before the exchange runs.
       for (const raw of ["{broken", "x".repeat(30_000)]) {
         const response = yield* serve({}, { raw });
-        expect(response.status).toBe(403);
+        expect(response.status).toBe(400);
         expect(response.headers.get("cache-control")).toBe("no-store");
+        expect(((yield* Effect.promise(() => response.json())) as { code: string }).code).toBe(
+          "bad_request",
+        );
       }
 
       expect((yield* serve({}, { method: "GET" })).status).toBe(405);

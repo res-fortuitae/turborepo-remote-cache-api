@@ -1,7 +1,6 @@
 import { RateLimiter, type RateBucket } from "@repo/ratelimit";
 import { Effect } from "effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
-import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import type { ArtifactScope } from "../cache/dependencies.ts";
 import { ApiError } from "../cache/responses.ts";
 
@@ -44,17 +43,3 @@ export const cacheAuthenticationGuard = ipGuard("cache-authentication", 600);
 export const capabilitiesGuard = ipGuard("instance-capabilities", 30);
 export const healthGuard = ipGuard("instance-health", 30);
 export const oidcExchangeGuard = ipGuard("oidc-exchange", 30);
-
-export const guardErrorResponse = (error: ApiError) => {
-  const headers: Record<string, string> = { "cache-control": "no-store" };
-
-  if (error.retryAfter !== undefined) headers["retry-after"] = String(error.retryAfter);
-
-  return HttpServerResponse.json(
-    { code: error.code, message: error.message },
-    {
-      status: error.status,
-      headers,
-    },
-  );
-};

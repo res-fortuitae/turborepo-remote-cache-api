@@ -22,7 +22,7 @@ import { instanceGroup } from "./instance/instance.ts";
 import { capabilitiesRoute } from "./instance/capabilities.ts";
 import { healthRoute } from "./instance/health.ts";
 import { selftestRoute } from "./instance/selftest.ts";
-import { jwksRoute, oidcRoutes } from "./tokens/oidc.ts";
+import { jwksRoute } from "./tokens/oidc.ts";
 
 /** Each `ServerApi` group, given the domain layers its handlers use. */
 export const apiGroups = (layers: ServerLayers) =>
@@ -44,7 +44,6 @@ export const apiGroups = (layers: ServerLayers) =>
         layers.drilldownLayer,
       ).pipe(Layer.provide(layers.databaseLayer)),
     ),
-    oidcRoutes(layers.oidcExchangeLayer, layers.rateLimitLayer).group,
     developerTokensGroup(layers.developerTokensLayer),
     instanceGroup(instanceHandlers(layers)),
     projectsGroup(Layer.mergeAll(layers.authLayer, layers.projectsLayer)),
@@ -128,8 +127,4 @@ const projectSettingsLayers = (layers: ServerLayers) => {
 
 /** Effect HTTP routes outside the API contract. */
 export const extraRoutes = (layers: ServerLayers) =>
-  Layer.mergeAll(
-    authRoutes(layers.authLayer),
-    jwksRoute(layers.verifierLayer),
-    oidcRoutes(layers.oidcExchangeLayer, layers.rateLimitLayer).alias,
-  );
+  Layer.mergeAll(authRoutes(layers.authLayer), jwksRoute(layers.verifierLayer));
