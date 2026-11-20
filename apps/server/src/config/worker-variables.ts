@@ -20,11 +20,25 @@ export interface WorkerVariablesInput {
 /**
  * The plain variables the deploy step binds to the Worker.
  *
- * Alchemy binds strings as `plain_text`, every other value as `json`, and skips
- * `undefined`. The Worker therefore reads numbers, booleans and objects back
- * already typed, and an absent setting is simply missing.
+ * Alchemy binds strings as `plain_text` and every other value as `json`, so the
+ * Worker reads numbers, booleans and objects back already typed. Absent
+ * settings are left out: local workerd rejects a binding without a value.
  */
-export const workerVariables = ({
+export const workerVariables = (input: WorkerVariablesInput) => withoutUndefined(variables(input));
+
+/** `A` with each key that may be `undefined` made optional instead. */
+type Present<A> = { [K in keyof A as undefined extends A[K] ? never : K]: A[K] } & {
+  [K in keyof A as undefined extends A[K] ? K : never]?: Exclude<A[K], undefined>;
+};
+
+/** Drop absent settings, keeping each present one's type. */
+const withoutUndefined = <A extends Record<string, unknown>>(values: A) =>
+  // SAFETY: only `undefined` entries are removed, and `Present` makes exactly those keys optional.
+  Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value !== undefined),
+  ) as Present<A>;
+
+const variables = ({
   config,
   dev,
   stage,

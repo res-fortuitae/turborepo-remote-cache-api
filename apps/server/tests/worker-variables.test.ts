@@ -28,7 +28,7 @@ test("settings keep their types, so the Worker reads them without decoding", () 
   expect(variables.CAPABILITIES.workersPlan).toBe("paid");
 });
 
-test("absent settings stay undefined, which Alchemy leaves unbound", () => {
+test("absent settings are left out, since local workerd rejects a binding without a value", () => {
   const variables = workerVariables({
     config: example,
     dev: false,
@@ -40,6 +40,7 @@ test("absent settings stay undefined, which Alchemy leaves unbound", () => {
   expect(variables.R2_LIFECYCLE_BUCKET).toBeUndefined();
   expect(variables.R2_LIFECYCLE_JURISDICTION).toBeUndefined();
   expect(variables.AUDIT_SQL_BUCKET).toBeUndefined();
+  expect(Object.values(variables)).not.toContain(undefined);
 });
 
 test("direct uploads are capped by the deployment's capabilities", () => {
