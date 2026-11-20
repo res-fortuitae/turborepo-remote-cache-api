@@ -1,12 +1,19 @@
-import * as Schema from "effect/Schema";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
-import { ArtifactSigningStatus } from "./admin.ts";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
+import {
+  ArtifactSigningRequest,
+  ArtifactSigningStatus,
+  QuotaReport,
+  QuotaSettings,
+} from "./admin.ts";
+import { AnomalyReport, AnomalySettingsRequest } from "./anomalies.ts";
 import { ApiAuthorization } from "./authorization.ts";
 import { Id } from "./common.ts";
 import { ApiErrors } from "./http-errors.ts";
+import { PurgeFilter, PurgeJobReport } from "./purge.ts";
 
 const ProjectParams = { id: Id };
 const PurgeParams = { id: Id, jobId: Id };
+const AcceptedPurge = PurgeJobReport.pipe(HttpApiSchema.status(202));
 
 /**
  * Administrator settings for projects and orgs: storage quotas, anomaly
@@ -17,32 +24,35 @@ export const ProjectSettingsApi = HttpApiGroup.make("projectSettings")
   .add(
     HttpApiEndpoint.get("projectQuotas", "/projects/:id/quotas", {
       params: ProjectParams,
-      success: Schema.Json,
+      success: QuotaReport,
       error: ApiErrors,
     }),
     HttpApiEndpoint.post("configureProjectQuotas", "/projects/:id/quotas", {
       params: ProjectParams,
-      success: Schema.Json,
+      payload: QuotaSettings,
+      success: QuotaReport,
       error: ApiErrors,
     }),
     HttpApiEndpoint.get("orgQuotas", "/orgs/:id/quotas", {
       params: ProjectParams,
-      success: Schema.Json,
+      success: QuotaReport,
       error: ApiErrors,
     }),
     HttpApiEndpoint.post("configureOrgQuotas", "/orgs/:id/quotas", {
       params: ProjectParams,
-      success: Schema.Json,
+      payload: QuotaSettings,
+      success: QuotaReport,
       error: ApiErrors,
     }),
     HttpApiEndpoint.get("anomalySettings", "/projects/:id/anomalies", {
       params: ProjectParams,
-      success: Schema.Json,
+      success: AnomalyReport,
       error: ApiErrors,
     }),
     HttpApiEndpoint.post("updateAnomalySettings", "/projects/:id/anomalies", {
       params: ProjectParams,
-      success: Schema.Json,
+      payload: AnomalySettingsRequest,
+      success: AnomalyReport,
       error: ApiErrors,
     }),
     HttpApiEndpoint.get("artifactSigning", "/projects/:id/signing", {
@@ -52,6 +62,7 @@ export const ProjectSettingsApi = HttpApiGroup.make("projectSettings")
     }),
     HttpApiEndpoint.post("updateArtifactSigning", "/projects/:id/signing", {
       params: ProjectParams,
+      payload: ArtifactSigningRequest,
       success: ArtifactSigningStatus,
       error: ApiErrors,
     }),
@@ -62,17 +73,18 @@ export const ProjectSettingsApi = HttpApiGroup.make("projectSettings")
     }),
     HttpApiEndpoint.post("startPurge", "/projects/:id/purges", {
       params: ProjectParams,
-      success: Schema.Json,
+      payload: PurgeFilter,
+      success: AcceptedPurge,
       error: ApiErrors,
     }),
     HttpApiEndpoint.get("purge", "/projects/:id/purges/:jobId", {
       params: PurgeParams,
-      success: Schema.Json,
+      success: PurgeJobReport,
       error: ApiErrors,
     }),
     HttpApiEndpoint.post("confirmPurge", "/projects/:id/purges/:jobId/confirm", {
       params: PurgeParams,
-      success: Schema.Json,
+      success: AcceptedPurge,
       error: ApiErrors,
     }),
   )

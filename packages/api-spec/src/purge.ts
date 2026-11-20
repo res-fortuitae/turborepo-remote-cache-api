@@ -26,3 +26,16 @@ export const PurgeReport = Schema.Struct({
   removedBytes: Schema.Number,
 });
 export type PurgeReport = typeof PurgeReport.Type;
+
+/** A purge job as the API reports it: progress, filter and bookkeeping, without its object manifest. */
+export const PurgeJobReport = Schema.Struct({
+  ...PurgeReport.fields,
+  orgId: Schema.String,
+  projectId: Schema.String,
+  actorId: Schema.String,
+  filter: PurgeFilter,
+  createdAt: Schema.Number,
+  readyAt: Schema.optional(Schema.Number),
+  cursor: Schema.optional(Schema.String),
+  offset: Schema.Number,
+});

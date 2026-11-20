@@ -39,7 +39,8 @@ export * from "./capabilities.ts";
 export { InstanceApi } from "./instance.ts";
 export { ProjectSettingsApi } from "./project-settings.ts";
 
-export { PurgeFilter, PurgeReport } from "./purge.ts";
+export { PurgeFilter, PurgeJobReport, PurgeReport } from "./purge.ts";
+export { AnomalyIncident, AnomalyReport, AnomalySettingsRequest } from "./anomalies.ts";
 export {
   MULTIPART_PART_BYTES,
   MAX_MULTIPART_PARTS,

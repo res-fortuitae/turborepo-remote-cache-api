@@ -95,6 +95,9 @@ export const ArtifactSigningStatus = Schema.Struct({
   ),
 });
 
+/** A request to require, or stop requiring, signed artifact uploads. */
+export const ArtifactSigningRequest = Schema.Struct({ required: Schema.Boolean });
+
 export const QuotaSettings = Schema.Struct({
   storageBytes: Schema.NullOr(ProjectLimit),
   bandwidthBytes: Schema.NullOr(ProjectLimit),
@@ -106,6 +109,10 @@ export const QuotaUsage = Schema.Struct({
   bandwidthBytes: NonNegativeInteger,
   requests: NonNegativeInteger,
   reservedBytes: NonNegativeInteger,
+  /** Uploads holding a reservation, counted against the request budget. */
+  reservedRequests: Schema.optional(NonNegativeInteger),
+  /** Bytes reserved against the bandwidth budget by uploads in progress. */
+  reservedTransferBytes: Schema.optional(NonNegativeInteger),
 });
 export const QuotaStatus = Schema.Struct({
   org: Schema.Struct({ usage: QuotaUsage, limits: QuotaSettings }),
@@ -120,6 +127,21 @@ export const QuotaStatus = Schema.Struct({
       removedBytes: NonNegativeInteger,
     }),
   ),
+});
+
+/** A quota alert kept for the signed-in user when mail delivery is unavailable. */
+export const QuotaNotification = Schema.Struct({
+  id: Schema.String,
+  userId: Schema.String,
+  kind: Schema.String,
+  detail: Schema.String,
+  createdAt: Schema.Number,
+});
+
+/** Quota status with the signed-in user's quota alerts for the org. */
+export const QuotaReport = Schema.Struct({
+  ...QuotaStatus.fields,
+  notifications: Schema.Array(QuotaNotification),
 });
 
 export const ProjectList = Schema.Struct({
