@@ -65,7 +65,10 @@ export function CopyButton({
         )}
         {status === "copied" ? "Copied" : "Copy"}
       </Button>
-      <span role="status" className="text-xs text-muted-foreground">
+      <span
+        role="status"
+        className={status === "failed" ? "text-xs text-muted-foreground" : "sr-only"}
+      >
         {status === "failed"
           ? "Copy unavailable. Select the text instead."
           : status === "copied"
