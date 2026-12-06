@@ -96,8 +96,8 @@ function OrgPurgePage() {
       } else return;
       setJob({ project: selectedProject, report });
     } catch (cause) {
-      setError(cause);
       if (action === "confirm") throw cause;
+      setError(cause);
     } finally {
       setBusy(undefined);
     }

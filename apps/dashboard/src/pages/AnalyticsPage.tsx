@@ -25,7 +25,6 @@ import {
   LoadingRows,
   PageHeader,
   formatBytes,
-  formatDate,
 } from "../components/common.tsx";
 import { NativeSelect } from "../components/forms.tsx";
 import {
@@ -35,7 +34,7 @@ import {
   readAnalytics,
   type AnalyticsRange,
 } from "../lib/analytics.ts";
-import { auditExport, readAudit } from "../lib/audit.ts";
+import { auditExport, formatAuditDate, readAudit } from "../lib/audit.ts";
 import { useOptionalOrg } from "../lib/org.tsx";
 import { listProjects } from "../lib/projects.ts";
 import { useResource } from "../lib/use-resource.ts";
@@ -117,7 +116,7 @@ function Trend({
             <TableBody>
               {series.map((point) => (
                 <TableRow key={point.ts}>
-                  <TableCell>{formatDate(point.ts)}</TableCell>
+                  <TableCell>{formatAuditDate(point.ts)}</TableCell>
                   <TableCell>{format(point[metric])}</TableCell>
                 </TableRow>
               ))}
@@ -193,7 +192,7 @@ function Drilldowns({
         ) : (
           <>
             <p className="text-xs text-muted-foreground">
-              Generated {formatDate(resource.data.generatedAt)}
+              Generated {formatAuditDate(resource.data.generatedAt)}
             </p>
             <Table>
               <TableHeader>
@@ -211,7 +210,7 @@ function Drilldowns({
                   <TableRow key={`${row.hash}:${row.ts}:${i}`}>
                     <TableCell className="max-w-56 truncate font-mono text-xs" title={row.hash}>
                       {row.hash ?? "—"}
-                      {row.ts ? <p>{formatDate(row.ts)}</p> : null}
+                      {row.ts ? <p>{formatAuditDate(row.ts)}</p> : null}
                     </TableCell>
                     <TableCell>{row.requests}</TableCell>
                     <TableCell>{row.misses}</TableCell>
@@ -284,7 +283,7 @@ function Failures({
                 .sort((a, b) => b.ts.localeCompare(a.ts))
                 .map((event) => (
                   <TableRow key={event.id}>
-                    <TableCell>{formatDate(event.ts)}</TableCell>
+                    <TableCell>{formatAuditDate(event.ts)}</TableCell>
                     <TableCell>{event.outcome}</TableCell>
                     <TableCell>{event.action}</TableCell>
                     <TableCell>{event.reason ?? "—"}</TableCell>

@@ -43,7 +43,15 @@ export function CreateOrgForm({
     event.preventDefault();
     setBusy(true);
     setError(undefined);
-    const result = await authClient.organization.create({ name: name.trim(), slug: effectiveSlug });
+    let result;
+    try {
+      result = await authClient.organization.create({ name: name.trim(), slug: effectiveSlug });
+    } catch (cause) {
+      setError(cause);
+      setBusy(false);
+
+      return;
+    }
 
     if (result.error || !result.data) {
       setError(

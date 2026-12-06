@@ -264,11 +264,15 @@ export function ProjectPage({ projectId }: { readonly projectId: string }) {
       ) : tab === "access" ? (
         projectAdmin ? (
           <AccessTab projectId={data.id} archived={data.archivedAt !== null} />
-        ) : admin.status === "error" ? (
+        ) : admin.status === "error" &&
+          admin.error instanceof ApiError &&
+          admin.error.status === 403 ? (
           <EmptyState
             title="Access is managed by project admins"
             description="Ask a project or organization admin to change who can use this project."
           />
+        ) : admin.status === "error" ? (
+          <ErrorState error={admin.error} onRetry={admin.reload} />
         ) : (
           <LoadingRows />
         )
