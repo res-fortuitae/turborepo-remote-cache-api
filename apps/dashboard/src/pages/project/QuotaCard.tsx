@@ -172,7 +172,10 @@ export function QuotaCard({ projectId }: { readonly projectId: string }) {
             <div className="flex flex-col gap-2">
               <p className="text-sm">
                 {formatBytes(selected.usage.storageBytes)} stored /{" "}
-                {formatBytes(selected.limits.storageBytes ?? 0)} limit ·{" "}
+                {selected.limits.storageBytes === null
+                  ? "policy ceiling"
+                  : formatBytes(selected.limits.storageBytes)}{" "}
+                limit ·{" "}
                 {formatBytes(selected.usage.reservedBytes)} reserved
               </p>
               <Progress

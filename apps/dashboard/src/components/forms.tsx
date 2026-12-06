@@ -1,5 +1,5 @@
 import type { ReactNode, SelectHTMLAttributes } from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -65,6 +65,13 @@ export function ConfirmDialog({
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+  const inputId = useId();
+
+  function close(next: boolean) {
+    setError(undefined);
+    setValue("");
+    onOpenChange(next);
+  }
 
   async function confirm() {
     setBusy(true);
@@ -72,8 +79,7 @@ export function ConfirmDialog({
 
     try {
       await onConfirm();
-      setValue("");
-      onOpenChange(false);
+      close(false);
     } catch (cause) {
       setError(cause);
     } finally {
@@ -85,11 +91,7 @@ export function ConfirmDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!busy) {
-          setError(undefined);
-          setValue("");
-          onOpenChange(next);
-        }
+        if (!busy) close(next);
       }}
     >
       <DialogContent>
@@ -100,11 +102,11 @@ export function ConfirmDialog({
         {children}
         {typed ? (
           <Field>
-            <FieldLabel htmlFor="confirm-typed">
+            <FieldLabel htmlFor={inputId}>
               Type <code className="font-mono">{typed}</code> to confirm
             </FieldLabel>
             <Input
-              id="confirm-typed"
+              id={inputId}
               autoComplete="off"
               className="font-mono"
               value={value}
@@ -114,7 +116,7 @@ export function ConfirmDialog({
         ) : null}
         {error === undefined ? null : <ErrorState error={error} />}
         <DialogFooter>
-          <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+          <Button variant="outline" disabled={busy} onClick={() => close(false)}>
             Cancel
           </Button>
           <Button

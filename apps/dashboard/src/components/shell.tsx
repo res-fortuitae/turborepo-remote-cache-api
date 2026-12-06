@@ -46,7 +46,6 @@ function OrgSwitcher() {
           <Button
             variant="outline"
             className="h-auto w-full justify-between gap-2 px-2.5 py-2"
-            aria-label="Switch organization"
           />
         }
       >

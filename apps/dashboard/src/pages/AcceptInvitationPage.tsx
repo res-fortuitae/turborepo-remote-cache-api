@@ -45,7 +45,7 @@ export function AcceptInvitationPage({ params }: { readonly params: URLSearchPar
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <MailCheck className="size-5" aria-hidden="true" />
-            Join an organization
+            <h1>Join an organization</h1>
           </CardTitle>
           <CardDescription>
             Accept to join with the role chosen by the person who invited you. The invitation must

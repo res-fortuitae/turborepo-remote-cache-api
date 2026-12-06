@@ -48,6 +48,7 @@ function GroupDetail({
   const [name, setName] = useState<string>();
   const [adding, setAdding] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [removingUser, setRemovingUser] = useState<string>();
   const action = useAction();
   const inGroup = new Set((groupMembers.data ?? []).map((member) => member.userId));
   const candidates = members.filter((member) => !inGroup.has(member.userId));
@@ -143,11 +144,7 @@ function GroupDetail({
                       size="icon"
                       aria-label={`Remove ${member?.user.name ?? entry.userId} from ${group.name}`}
                       disabled={action.busy}
-                      onClick={() =>
-                        void action
-                          .run(() => removeGroupMember(org.id, group.id, entry.userId))
-                          .then(groupMembers.reload)
-                      }
+                      onClick={() => setRemovingUser(entry.userId)}
                     >
                       <UserMinus />
                     </Button>
@@ -189,6 +186,21 @@ function GroupDetail({
         ) : null}
         {action.error === undefined ? null : <ErrorState error={action.error} />}
       </CardContent>
+      <ConfirmDialog
+        open={removingUser !== undefined}
+        onOpenChange={(open) => {
+          if (!open) setRemovingUser(undefined);
+        }}
+        title={`Remove ${byUser.get(removingUser ?? "")?.user.name ?? "member"} from ${group.name}?`}
+        description="They lose any project access granted through this group."
+        confirmLabel="Remove member"
+        destructive
+        onConfirm={async () => {
+          if (removingUser === undefined) return;
+          await removeGroupMember(org.id, group.id, removingUser);
+          groupMembers.reload();
+        }}
+      />
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}

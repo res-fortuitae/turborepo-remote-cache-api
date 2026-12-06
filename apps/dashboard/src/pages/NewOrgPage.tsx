@@ -43,7 +43,15 @@ export function CreateOrgForm({
     event.preventDefault();
     setBusy(true);
     setError(undefined);
-    const result = await authClient.organization.create({ name: name.trim(), slug: effectiveSlug });
+    let result;
+    try {
+      result = await authClient.organization.create({ name: name.trim(), slug: effectiveSlug });
+    } catch (cause) {
+      setError(cause);
+      setBusy(false);
+
+      return;
+    }
 
     if (result.error || !result.data) {
       setError(
@@ -109,7 +117,9 @@ export function NewOrgPage() {
     <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-10">
       <Card>
         <CardHeader>
-          <CardTitle>Create an organization</CardTitle>
+          <CardTitle>
+            <h1>Create an organization</h1>
+          </CardTitle>
           <CardDescription>
             Organizations own projects, members, credentials and audit history.
           </CardDescription>

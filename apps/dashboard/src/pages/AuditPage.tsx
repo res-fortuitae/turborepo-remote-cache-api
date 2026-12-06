@@ -195,11 +195,13 @@ function AuditTimeline({
       {busy && cursor === undefined ? (
         <LoadingRows rows={5} />
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={<ScrollText />}
-          title="No audit events"
-          description="Try a wider date range or fewer filters."
-        />
+        error !== undefined ? null : (
+          <EmptyState
+            icon={<ScrollText />}
+            title="No audit events"
+            description="Try a wider date range or fewer filters."
+          />
+        )
       ) : (
         <Table>
           <TableHeader>

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { Compass } from "lucide-react";
 import { Button } from "@repo/ui/components/button";
 import { BrandMark } from "./components/brand.tsx";
-import { EmptyState, ErrorState } from "./components/common.tsx";
+import { EmptyState, ErrorState, PageHeader } from "./components/common.tsx";
 import { AppShell, isInstanceRole } from "./components/shell.tsx";
 import { authClient, type Session } from "./lib/auth-client.ts";
 import { OrgProvider, orgPath } from "./lib/org.tsx";
@@ -34,6 +34,7 @@ function Redirect({ to }: { readonly to: string }) {
 function NotFound({ session }: { readonly session: Session }) {
   return (
     <AppShell session={session} title="Not found">
+      <PageHeader title="Page not found" />
       <EmptyState
         icon={<Compass />}
         title="This page doesn't exist"
