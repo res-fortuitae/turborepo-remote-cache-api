@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
 import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
@@ -27,6 +27,10 @@ export function DevicePage({
     scope?: string;
   }>();
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    document.title = "Authorize device · Remote Cache";
+  }, []);
   const [message, setMessage] = useState("");
   async function verify() {
     setBusy(true);
@@ -89,7 +93,9 @@ export function DevicePage({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Authorize your CLI</CardTitle>
+        <CardTitle>
+          <h1>Authorize your CLI</h1>
+        </CardTitle>
         <CardDescription>
           Only approve a device in your possession. Never approve an unexpected request or a code
           sent by someone else.
