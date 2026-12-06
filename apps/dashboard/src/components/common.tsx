@@ -57,9 +57,7 @@ export function CopyButton({
 
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
-      <Button variant="outline" size="sm" onClick={copy}
-        aria-label={status === "copied" ? "Copied" : label}
-      >
+      <Button variant="outline" size="sm" onClick={copy} aria-label={label}>
         {status === "copied" ? (
           <Check data-icon="inline-start" />
         ) : (
@@ -68,7 +66,11 @@ export function CopyButton({
         {status === "copied" ? "Copied" : "Copy"}
       </Button>
       <span role="status" className="text-xs text-muted-foreground">
-        {status === "failed" ? "Copy unavailable. Select the text instead." : ""}
+        {status === "failed"
+          ? "Copy unavailable. Select the text instead."
+          : status === "copied"
+            ? "Copied"
+            : ""}
       </span>
     </span>
   );
@@ -144,7 +146,8 @@ export function EmptyState({
 
 export function LoadingRows({ rows = 3 }: { readonly rows?: number }) {
   return (
-    <div className="flex flex-col gap-2" role="status" aria-busy="true" aria-label="Loading">
+    <div className="flex flex-col gap-2" role="status" aria-busy="true">
+      <span className="sr-only">Loading…</span>
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} className="h-10 w-full" />
       ))}

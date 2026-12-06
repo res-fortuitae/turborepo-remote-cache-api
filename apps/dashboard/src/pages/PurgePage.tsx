@@ -33,7 +33,7 @@ const filters = [
 ] as const;
 const dateFilters: ReadonlySet<string> = new Set(["since", "until"]);
 const toIso = (local: string) => {
-  const date = new Date(local);
+  const date = new Date(`${local}Z`);
 
   return Number.isNaN(date.getTime()) ? local : date.toISOString();
 };
@@ -47,8 +47,8 @@ const labels = {
   jobWorkflowRef: "Workflow reference",
   runId: "Run ID",
   commitSha: "Commit SHA",
-  since: "Uploaded since",
-  until: "Uploaded until",
+  since: "Uploaded since (UTC)",
+  until: "Uploaded until (UTC)",
 };
 export function PurgePage() {
   const org = useOrg();
