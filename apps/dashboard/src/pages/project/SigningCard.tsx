@@ -60,6 +60,11 @@ export function SigningCard({ projectId }: { readonly projectId: string }) {
                 {resource.data.instanceRequired ? " (instance enforced)" : ""}
               </FieldLabel>
             </Field>
+            {resource.data.keys.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                No signing key yet. Generate one to require signatures on uploads.
+              </p>
+            ) : null}
             <ul className="flex flex-col gap-2 text-xs">
               {resource.data.keys.map((key) => (
                 <li key={key.id}>

@@ -67,14 +67,16 @@ const initials = (name: string) =>
 /** Roles an inviter may assign. Owner is only reachable through ownership transfer. */
 function useAssignableRoles() {
   const org = useOrg();
-  const custom = useResource(`roles:${org.id}`, (signal) =>
-    listRoles(org.id, signal).catch(() => []),
-  );
+  const custom = useResource(`roles:${org.id}`, (signal) => listRoles(org.id, signal));
 
-  return [
-    ...builtInRoleNames.filter((role) => role !== "owner"),
-    ...(custom.data ?? []).map((role) => role.role),
-  ];
+  return {
+    roles: [
+      ...builtInRoleNames.filter((role) => role !== "owner"),
+      ...(custom.data ?? []).map((role) => role.role),
+    ],
+    error: custom.status === "error" ? custom.error : undefined,
+    reload: custom.reload,
+  };
 }
 
 function InviteDialog({
@@ -87,7 +89,7 @@ function InviteDialog({
   readonly onInvited: () => void;
 }) {
   const org = useOrg();
-  const roles = useAssignableRoles();
+  const { roles } = useAssignableRoles();
   const [by, setBy] = useState<"email" | "github">("email");
   const [who, setWho] = useState("");
   const [role, setRole] = useState("member");
@@ -390,7 +392,7 @@ export function MembersPage() {
   const org = useOrg();
   const permissions = useOrgPermissions();
   const session = authClient.useSession();
-  const roles = useAssignableRoles();
+  const { roles, error: rolesError, reload: reloadRoles } = useAssignableRoles();
   const [inviting, setInviting] = useState(false);
   const [offset, setOffset] = useState(0);
   const members = useResource(`members:${org.id}:${offset}`, async (signal) => ({
@@ -420,6 +422,9 @@ export function MembersPage() {
         }
       />
       <InviteDialog open={inviting} onOpenChange={setInviting} onInvited={invitations.reload} />
+      {rolesError === undefined ? null : (
+        <ErrorState error={rolesError} onRetry={reloadRoles} />
+      )}
       <Card>
         <CardHeader>
           <CardTitle>

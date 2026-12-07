@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@repo/ui/components/table";
-import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
 import {
   ErrorState,
   LoadingRows,
@@ -249,6 +249,9 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
   const [selected, setSelected] = useState<InstanceOrg>();
   const [reason, setReason] = useState("");
   const [minutes, setMinutes] = useState("5");
+  const duration = Number(minutes);
+  const validDuration =
+    minutes.trim() !== "" && Number.isInteger(duration) && duration >= 1 && duration <= 15;
   return (
     <Card>
       <CardHeader>
@@ -300,6 +303,7 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
                         onClick={() => {
                           setSelected(org);
                           setReason("");
+                          setMinutes("5");
                         }}
                       >
                         Enter organization
@@ -322,9 +326,10 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
         title={`Enter ${selected?.name ?? "organization"}?`}
         description="This grants temporary administrative access for the signed-in session. Every action remains subject to live server authorization."
         confirmLabel="Enter organization"
+        disabled={reason.trim() === "" || !validDuration}
         onConfirm={async () => {
-          if (!selected || !reason.trim()) throw new Error("Enter an access reason.");
-          await elevate(selected.id, reason.trim(), Number(minutes) * 60);
+          if (!selected) return;
+          await elevate(selected.id, reason.trim(), duration * 60);
           navigate(`/orgs/${encodeURIComponent(selected.slug)}/projects`);
         }}
       >
@@ -348,9 +353,13 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
               max={15}
               step={1}
               required
+              aria-invalid={!validDuration}
               value={minutes}
               onChange={(e) => setMinutes(e.target.value)}
             />
+            {validDuration ? null : (
+              <p className="text-sm text-destructive">Enter a whole number from 1 to 15.</p>
+            )}
           </Field>
         </FieldGroup>
       </ConfirmDialog>
@@ -542,7 +551,7 @@ export function InstancePage() {
         }
       />
       <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
-        <TabsList>
+        <TabsList aria-label="Instance sections">
           <TabsTrigger value="organizations">Organizations</TabsTrigger>
           {!readOnly ? (
             <>
@@ -551,14 +560,20 @@ export function InstancePage() {
             </>
           ) : null}
         </TabsList>
+        <TabsContent value="organizations">
+          <Organizations readOnly={readOnly} />
+        </TabsContent>
+        {!readOnly ? (
+          <>
+            <TabsContent value="users">
+              <Users />
+            </TabsContent>
+            <TabsContent value="policy">
+              <InstanceSettings />
+            </TabsContent>
+          </>
+        ) : null}
       </Tabs>
-      {tab === "users" && !readOnly ? (
-        <Users />
-      ) : tab === "policy" && !readOnly ? (
-        <InstanceSettings />
-      ) : (
-        <Organizations readOnly={readOnly} />
-      )}
     </>
   );
 }

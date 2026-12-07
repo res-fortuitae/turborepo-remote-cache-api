@@ -136,7 +136,7 @@ export function ProjectsPage() {
           ) : null
         }
       />
-      <CreateProjectDialog open={creating} onOpenChange={setCreating} />
+      {creating ? <CreateProjectDialog open onOpenChange={setCreating} /> : null}
       <div className="relative max-w-sm">
         <Search
           aria-hidden="true"
@@ -167,6 +167,8 @@ export function ProjectsPage() {
             ) : null
           }
         />
+      ) : items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No projects match “{query}”.</p>
       ) : (
         <Table>
           <TableHeader>
@@ -211,9 +213,6 @@ export function ProjectsPage() {
           </TableBody>
         </Table>
       )}
-      {projects.data && items.length === 0 && needle ? (
-        <p className="text-sm text-muted-foreground">No projects match “{query}”.</p>
-      ) : null}
     </>
   );
 }

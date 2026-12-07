@@ -49,6 +49,7 @@ export function ConfirmDialog({
   confirmLabel,
   destructive = false,
   typed,
+  disabled = false,
   children,
   onConfirm,
 }: {
@@ -59,6 +60,8 @@ export function ConfirmDialog({
   readonly confirmLabel: string;
   readonly destructive?: boolean;
   readonly typed?: string;
+  /** Blocks confirmation until the dialog's own fields are valid. */
+  readonly disabled?: boolean;
   readonly children?: ReactNode;
   readonly onConfirm: () => Promise<void>;
 }) {
@@ -121,7 +124,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}
-            disabled={busy || (typed !== undefined && value !== typed)}
+            disabled={busy || disabled || (typed !== undefined && value !== typed)}
             onClick={() => void confirm()}
           >
             {busy ? "Working…" : confirmLabel}

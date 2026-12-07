@@ -416,9 +416,9 @@ function FirstHitStep({ org, projectId }: { readonly org: Org; readonly projectI
   const objects = storage.data?.objects ?? 0;
 
   return (
-    <Card aria-live="polite">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-2" aria-live="polite">
           {hit ? (
             <CircleCheck className="size-5 text-success" aria-hidden="true" />
           ) : (
@@ -459,6 +459,10 @@ function FirstHitStep({ org, projectId }: { readonly org: Org; readonly projectI
       {project.status === "error" ? (
         <CardContent>
           <ErrorState error={project.error} />
+        </CardContent>
+      ) : storage.status === "error" ? (
+        <CardContent>
+          <ErrorState error={storage.error} />
         </CardContent>
       ) : null}
     </Card>

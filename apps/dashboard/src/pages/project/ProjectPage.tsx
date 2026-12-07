@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@repo/ui/components/card";
 import { Progress } from "@repo/ui/components/progress";
-import { Tabs, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@repo/ui/components/tabs";
 import {
   CopyButton,
   EmptyState,
@@ -250,7 +250,7 @@ export function ProjectPage({ projectId }: { readonly projectId: string }) {
           <TabsTrigger value="storage">Storage</TabsTrigger>
           <TabsTrigger value="repositories">Repositories</TabsTrigger>
         </TabsList>
-      </Tabs>
+        <TabsContent value={tab}>
       {tab === "settings" ? (
         <SettingsTab
           key={`${data.id}:${data.name}:${data.slug}:${data.retentionDays}:${data.maxArtifactBytes}`}
@@ -293,6 +293,8 @@ export function ProjectPage({ projectId }: { readonly projectId: string }) {
       ) : (
         <Repositories projectId={data.id} />
       )}
+        </TabsContent>
+      </Tabs>
     </>
   );
 }
