@@ -18,9 +18,11 @@ import { EVERYTHING, confirmPurge, getPurge, previewPurge } from "../../lib/proj
 /** Whole-cache purge through the audited incident-purge job: preview, confirm, follow. */
 function PurgeCache({
   projectId,
+  projectSlug,
   onDone,
 }: {
   readonly projectId: string;
+  readonly projectSlug: string;
   readonly onDone: () => void;
 }) {
   const [job, setJob] = useState<typeof PurgeReport.Type>();
@@ -140,6 +142,7 @@ function PurgeCache({
         description={`${job?.count ?? 0} artifacts are permanently removed. The next builds run without cache hits and repopulate it.`}
         confirmLabel="Purge cache"
         destructive
+        typed={projectSlug}
         onConfirm={async () => {
           if (job) setJob(await confirmPurge(projectId, job.id));
         }}
@@ -150,11 +153,13 @@ function PurgeCache({
 
 export function StorageTab({
   projectId,
+  projectSlug,
   storage,
   canPurge,
   onChanged,
 }: {
   readonly projectId: string;
+  readonly projectSlug: string;
   readonly storage: typeof ProjectStorage.Type;
   readonly canPurge: boolean;
   readonly onChanged: () => void;
@@ -194,7 +199,7 @@ export function StorageTab({
           />
         </CardContent>
       </Card>
-      {canPurge ? <PurgeCache projectId={projectId} onDone={onChanged} /> : null}
+      {canPurge ? <PurgeCache projectId={projectId} projectSlug={projectSlug} onDone={onChanged} /> : null}
     </div>
   );
 }

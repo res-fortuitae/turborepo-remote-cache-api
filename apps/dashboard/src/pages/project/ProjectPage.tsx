@@ -282,6 +282,7 @@ export function ProjectPage({ projectId }: { readonly projectId: string }) {
         ) : storage.data ? (
           <StorageTab
             projectId={data.id}
+            projectSlug={data.slug}
             storage={storage.data}
             canPurge={canUpdate}
             onChanged={storage.reload}

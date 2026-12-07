@@ -58,6 +58,7 @@ function OrgSwitcher() {
           </span>
           <span className="flex min-w-0 flex-col items-start">
             <span className="truncate text-xs font-medium">
+              <span className="sr-only">Switch organization: </span>
               {org?.name ?? "Choose organization"}
             </span>
             {org ? (

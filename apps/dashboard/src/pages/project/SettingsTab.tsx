@@ -36,7 +36,7 @@ export function SettingsTab({
   readonly onChanged: () => void;
   readonly onDeleted: () => void;
 }) {
-  const [form, setForm] = useState({
+  const [form, setFormState] = useState({
     name: project.name,
     slug: project.slug,
     description: project.description ?? "",
@@ -45,6 +45,10 @@ export function SettingsTab({
   });
   const [deleting, setDeleting] = useState(false);
   const [saved, setSaved] = useState(false);
+  const setForm = (next: typeof form) => {
+    setFormState(next);
+    setSaved(false);
+  };
   const action = useAction();
   const archive = useAction();
   const limits = storage?.limits;
@@ -171,7 +175,7 @@ export function SettingsTab({
         {canUpdate ? (
           <CardFooter className="justify-end gap-3">
             <span role="status" className="text-xs text-muted-foreground">
-              {saved ? "Saved." : ""}
+              {saved ? "Saved." : valid ? "" : "Check name, slug and limits to save."}
             </span>
             <Button type="submit" form="project-settings" disabled={action.busy || !valid}>
               {action.busy ? "Saving…" : "Save changes"}

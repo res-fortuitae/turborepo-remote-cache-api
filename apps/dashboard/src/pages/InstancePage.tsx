@@ -70,7 +70,16 @@ function PolicyForm({
       onSubmit={(event) => {
         event.preventDefault();
         void action.run(async () => {
-          const result = await saveInstancePolicy(policy);
+          const result = await saveInstancePolicy(
+            Object.fromEntries(
+              Object.entries(policy).map(([name, value]) => [
+                name,
+                Array.isArray(value)
+                  ? value.map((line) => line.trim()).filter(Boolean)
+                  : value,
+              ]),
+            ) as typeof policy,
+          );
           setPolicy(result.policy);
           setSaved(true);
         });
@@ -99,15 +108,10 @@ function PolicyForm({
                     id={`instance-${name}`}
                     rows={3}
                     value={value.join("\n")}
-                    onChange={(e) =>
-                      setPolicy({
-                        ...policy,
-                        [name]: e.target.value
-                          .split("\n")
-                          .map((line) => line.trim())
-                          .filter(Boolean),
-                      })
-                    }
+                    onChange={(e) => {
+                      setPolicy({ ...policy, [name]: e.target.value.split("\n") });
+                      setSaved(false);
+                    }}
                   />
                 ) : name === "apiKeys" || name === "orgCreation" ? (
                   <NativeSelect
@@ -233,6 +237,12 @@ function InstanceSettings() {
     </div>
   );
 }
+
+const userActions = {
+  ban: { title: "Ban", confirm: "Ban user" },
+  unban: { title: "Restore", confirm: "Restore user" },
+  sessions: { title: "Revoke sessions for", confirm: "Revoke sessions" },
+} as const;
 
 function Organizations({ readOnly }: { readonly readOnly: boolean }) {
   const resource = useResource("instance-orgs", instanceOrgs);
@@ -471,9 +481,9 @@ function Users() {
         onOpenChange={(open) => {
           if (!open) setSelected(undefined);
         }}
-        title={`${selected ? label(selected.action) : "Manage"} ${selected?.user.name ?? "user"}?`}
+        title={`${selected ? userActions[selected.action].title : "Manage"} ${selected?.user.name ?? "user"}?`}
         description="This affects access across the entire instance. The server protects the last active owner and checks your live role."
-        confirmLabel="Confirm"
+        confirmLabel={selected ? userActions[selected.action].confirm : "Confirm"}
         destructive={selected?.action !== "unban"}
         onConfirm={async () => {
           if (!selected) return;
