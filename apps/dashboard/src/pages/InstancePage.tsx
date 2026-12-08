@@ -246,6 +246,7 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
   const resource = useResource("instance-orgs", instanceOrgs);
   const [selected, setSelected] = useState<InstanceOrg>();
   const [reason, setReason] = useState("");
+  const [reasonTouched, setReasonTouched] = useState(false);
   const [minutes, setMinutes] = useState("5");
   const duration = Number(minutes);
   const validDuration =
@@ -301,6 +302,7 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
                         onClick={() => {
                           setSelected(org);
                           setReason("");
+                          setReasonTouched(false);
                           setMinutes("5");
                         }}
                       >
@@ -338,9 +340,10 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
               id="elevation-reason"
               required
               maxLength={1000}
-              aria-invalid={reason.trim() === ""}
+              aria-invalid={reasonTouched && reason.trim() === ""}
               aria-describedby="elevation-reason-hint"
               value={reason}
+              onBlur={() => setReasonTouched(true)}
               onChange={(e) => setReason(e.target.value)}
             />
             <FieldDescription id="elevation-reason-hint">
