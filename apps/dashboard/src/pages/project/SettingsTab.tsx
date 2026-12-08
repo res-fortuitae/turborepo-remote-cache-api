@@ -12,7 +12,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@repo/ui/components/card";
-import { Field, FieldDescription, FieldGroup, FieldLabel } from "@repo/ui/components/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@repo/ui/components/field";
 import { Input } from "@repo/ui/components/input";
 import { Textarea } from "@repo/ui/components/textarea";
 import { ErrorState, formatBytes } from "../../components/common.tsx";
@@ -54,15 +60,25 @@ export function SettingsTab({
   const limits = storage?.limits;
   const retention = Number(form.retentionDays);
   const maxBytes = Math.round(Number(form.maxArtifactMb) * MB);
-  const valid =
-    form.name.trim() !== "" &&
-    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug) &&
-    Number.isInteger(retention) &&
-    retention >= 1 &&
-    (!limits || retention <= limits.maxRetentionDays) &&
-    Number.isFinite(maxBytes) &&
-    maxBytes >= 1 &&
-    (!limits || maxBytes <= limits.maxArtifactBytes);
+  const errors = {
+    name: form.name.trim() === "" ? "Enter a name." : undefined,
+    slug: /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug)
+      ? undefined
+      : "Use lowercase letters, numbers and hyphens.",
+    retention:
+      !Number.isInteger(retention) || retention < 1
+        ? "Enter a whole number of days, at least 1."
+        : limits && retention > limits.maxRetentionDays
+          ? `At most ${limits.maxRetentionDays} days.`
+          : undefined,
+    maxSize:
+      !Number.isFinite(maxBytes) || maxBytes < 1
+        ? "Enter a size of at least 1 byte."
+        : limits && maxBytes > limits.maxArtifactBytes
+          ? `At most ${formatBytes(limits.maxArtifactBytes)}.`
+          : undefined,
+  };
+  const valid = Object.values(errors).every((error) => error === undefined);
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
@@ -105,20 +121,26 @@ export function SettingsTab({
                     <FieldLabel htmlFor="project-name">Name</FieldLabel>
                     <Input
                       id="project-name"
+                      aria-invalid={errors.name !== undefined}
+                      aria-describedby={errors.name ? "project-name-error" : undefined}
                       maxLength={100}
                       value={form.name}
                       onChange={(event) => setForm({ ...form, name: event.target.value })}
                     />
+                    <FieldError id="project-name-error">{errors.name}</FieldError>
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="project-slug">Slug</FieldLabel>
                     <Input
                       id="project-slug"
+                      aria-invalid={errors.slug !== undefined}
+                      aria-describedby={errors.slug ? "project-slug-error" : undefined}
                       maxLength={64}
                       className="font-mono"
                       value={form.slug}
                       onChange={(event) => setForm({ ...form, slug: event.target.value })}
                     />
+                    <FieldError id="project-slug-error">{errors.slug}</FieldError>
                   </Field>
                 </div>
                 <Field>
@@ -136,12 +158,15 @@ export function SettingsTab({
                     <FieldLabel htmlFor="project-retention">Retention (days)</FieldLabel>
                     <Input
                       id="project-retention"
+                      aria-invalid={errors.retention !== undefined}
+                      aria-describedby={errors.retention ? "project-retention-error" : undefined}
                       type="number"
                       min={1}
                       max={limits?.maxRetentionDays}
                       value={form.retentionDays}
                       onChange={(event) => setForm({ ...form, retentionDays: event.target.value })}
                     />
+                    <FieldError id="project-retention-error">{errors.retention}</FieldError>
                     <FieldDescription>
                       Artifacts not uploaded again within this window are removed.
                       {limits ? ` Instance maximum: ${limits.maxRetentionDays} days.` : ""}
@@ -151,6 +176,8 @@ export function SettingsTab({
                     <FieldLabel htmlFor="project-max-size">Max artifact size (MiB)</FieldLabel>
                     <Input
                       id="project-max-size"
+                      aria-invalid={errors.maxSize !== undefined}
+                      aria-describedby={errors.maxSize ? "project-max-size-error" : undefined}
                       type="number"
                       min={1 / MB}
                       step="any"
@@ -158,6 +185,7 @@ export function SettingsTab({
                       value={form.maxArtifactMb}
                       onChange={(event) => setForm({ ...form, maxArtifactMb: event.target.value })}
                     />
+                    <FieldError id="project-max-size-error">{errors.maxSize}</FieldError>
                     <FieldDescription>
                       {limits ? `Instance maximum: ${formatBytes(limits.maxArtifactBytes)}.` : null}
                     </FieldDescription>
@@ -175,7 +203,7 @@ export function SettingsTab({
         {canUpdate ? (
           <CardFooter className="justify-end gap-3">
             <span role="status" className="text-xs text-muted-foreground">
-              {saved ? "Saved." : valid ? "" : "Check name, slug and limits to save."}
+              {saved ? "Saved." : valid ? "" : "Fix the highlighted fields to save."}
             </span>
             <Button type="submit" form="project-settings" disabled={action.busy || !valid}>
               {action.busy ? "Saving…" : "Save changes"}

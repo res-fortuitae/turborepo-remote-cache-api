@@ -199,7 +199,9 @@ export function StorageTab({
           />
         </CardContent>
       </Card>
-      {canPurge ? <PurgeCache projectId={projectId} projectSlug={projectSlug} onDone={onChanged} /> : null}
+      {canPurge ? (
+        <PurgeCache projectId={projectId} projectSlug={projectSlug} onDone={onChanged} />
+      ) : null}
     </div>
   );
 }

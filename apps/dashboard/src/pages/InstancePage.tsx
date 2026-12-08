@@ -74,9 +74,7 @@ function PolicyForm({
             Object.fromEntries(
               Object.entries(policy).map(([name, value]) => [
                 name,
-                Array.isArray(value)
-                  ? value.map((line) => line.trim()).filter(Boolean)
-                  : value,
+                Array.isArray(value) ? value.map((line) => line.trim()).filter(Boolean) : value,
               ]),
             ) as typeof policy,
           );
@@ -340,9 +338,14 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
               id="elevation-reason"
               required
               maxLength={1000}
+              aria-invalid={reason.trim() === ""}
+              aria-describedby="elevation-reason-hint"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
+            <FieldDescription id="elevation-reason-hint">
+              Required. Recorded in the audit log.
+            </FieldDescription>
           </Field>
           <Field>
             <FieldLabel htmlFor="elevation-minutes">Duration (minutes)</FieldLabel>
@@ -354,11 +357,14 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
               step={1}
               required
               aria-invalid={!validDuration}
+              aria-describedby={validDuration ? undefined : "elevation-minutes-error"}
               value={minutes}
               onChange={(e) => setMinutes(e.target.value)}
             />
             {validDuration ? null : (
-              <p className="text-sm text-destructive">Enter a whole number from 1 to 15.</p>
+              <p id="elevation-minutes-error" className="text-sm text-destructive">
+                Enter a whole number from 1 to 15.
+              </p>
             )}
           </Field>
         </FieldGroup>

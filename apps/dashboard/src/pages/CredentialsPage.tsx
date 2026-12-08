@@ -561,7 +561,9 @@ export function CredentialsPage() {
                       <TableCell>
                         <Badge variant="outline">{event.outcome}</Badge>
                       </TableCell>
-                      <TableCell>{event.reason ?? (event.outcome === "allow" ? "Matched trust policy" : "—")}</TableCell>
+                      <TableCell>
+                        {event.reason ?? (event.outcome === "allow" ? "Matched trust policy" : "—")}
+                      </TableCell>
                     </TableRow>
                   ))}
               </TableBody>

@@ -251,48 +251,48 @@ export function ProjectPage({ projectId }: { readonly projectId: string }) {
           <TabsTrigger value="repositories">Repositories</TabsTrigger>
         </TabsList>
         <TabsContent value={tab}>
-      {tab === "settings" ? (
-        <SettingsTab
-          key={`${data.id}:${data.name}:${data.slug}:${data.retentionDays}:${data.maxArtifactBytes}`}
-          project={data}
-          storage={storage.data}
-          canUpdate={canUpdate}
-          canDelete={permissions.can("project", "delete") || projectAdmin}
-          onChanged={reload}
-          onDeleted={() => setDeleted(storage.data?.objects ?? 0)}
-        />
-      ) : tab === "access" ? (
-        projectAdmin ? (
-          <AccessTab projectId={data.id} archived={data.archivedAt !== null} />
-        ) : admin.status === "error" &&
-          admin.error instanceof ApiError &&
-          admin.error.status === 403 ? (
-          <EmptyState
-            title="Access is managed by project admins"
-            description="Ask a project or organization admin to change who can use this project."
-          />
-        ) : admin.status === "error" ? (
-          <ErrorState error={admin.error} onRetry={admin.reload} />
-        ) : (
-          <LoadingRows />
-        )
-      ) : tab === "storage" ? (
-        storage.status === "error" ? (
-          <ErrorState error={storage.error} onRetry={storage.reload} />
-        ) : storage.data ? (
-          <StorageTab
-            projectId={data.id}
-            projectSlug={data.slug}
-            storage={storage.data}
-            canPurge={canUpdate}
-            onChanged={storage.reload}
-          />
-        ) : (
-          <LoadingRows />
-        )
-      ) : (
-        <Repositories projectId={data.id} />
-      )}
+          {tab === "settings" ? (
+            <SettingsTab
+              key={`${data.id}:${data.name}:${data.slug}:${data.retentionDays}:${data.maxArtifactBytes}`}
+              project={data}
+              storage={storage.data}
+              canUpdate={canUpdate}
+              canDelete={permissions.can("project", "delete") || projectAdmin}
+              onChanged={reload}
+              onDeleted={() => setDeleted(storage.data?.objects ?? 0)}
+            />
+          ) : tab === "access" ? (
+            projectAdmin ? (
+              <AccessTab projectId={data.id} archived={data.archivedAt !== null} />
+            ) : admin.status === "error" &&
+              admin.error instanceof ApiError &&
+              admin.error.status === 403 ? (
+              <EmptyState
+                title="Access is managed by project admins"
+                description="Ask a project or organization admin to change who can use this project."
+              />
+            ) : admin.status === "error" ? (
+              <ErrorState error={admin.error} onRetry={admin.reload} />
+            ) : (
+              <LoadingRows />
+            )
+          ) : tab === "storage" ? (
+            storage.status === "error" ? (
+              <ErrorState error={storage.error} onRetry={storage.reload} />
+            ) : storage.data ? (
+              <StorageTab
+                projectId={data.id}
+                projectSlug={data.slug}
+                storage={storage.data}
+                canPurge={canUpdate}
+                onChanged={storage.reload}
+              />
+            ) : (
+              <LoadingRows />
+            )
+          ) : (
+            <Repositories projectId={data.id} />
+          )}
         </TabsContent>
       </Tabs>
     </>

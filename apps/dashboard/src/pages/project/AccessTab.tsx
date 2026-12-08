@@ -67,8 +67,8 @@ export function AccessTab({
     !directoryReady
       ? "…"
       : type === "user"
-      ? (members.find((member) => member.userId === id)?.user.name ?? id)
-      : (groups.find((group) => group.id === id)?.name ?? id);
+        ? (members.find((member) => member.userId === id)?.user.name ?? id)
+        : (groups.find((group) => group.id === id)?.name ?? id);
 
   async function grant(event: React.FormEvent) {
     event.preventDefault();

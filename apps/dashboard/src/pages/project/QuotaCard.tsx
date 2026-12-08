@@ -175,8 +175,7 @@ export function QuotaCard({ projectId }: { readonly projectId: string }) {
                 {selected.limits.storageBytes === null
                   ? "policy ceiling"
                   : formatBytes(selected.limits.storageBytes)}{" "}
-                limit ·{" "}
-                {formatBytes(selected.usage.reservedBytes)} reserved
+                limit · {formatBytes(selected.usage.reservedBytes)} reserved
               </p>
               <Progress
                 aria-label="Storage quota used"

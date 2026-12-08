@@ -43,10 +43,7 @@ function OrgSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
-            variant="outline"
-            className="h-auto w-full justify-between gap-2 px-2.5 py-2"
-          />
+          <Button variant="outline" className="h-auto w-full justify-between gap-2 px-2.5 py-2" />
         }
       >
         <span className="flex min-w-0 items-center gap-2.5">

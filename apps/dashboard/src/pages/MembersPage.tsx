@@ -422,9 +422,7 @@ export function MembersPage() {
         }
       />
       <InviteDialog open={inviting} onOpenChange={setInviting} onInvited={invitations.reload} />
-      {rolesError === undefined ? null : (
-        <ErrorState error={rolesError} onRetry={reloadRoles} />
-      )}
+      {rolesError === undefined ? null : <ErrorState error={rolesError} onRetry={reloadRoles} />}
       <Card>
         <CardHeader>
           <CardTitle>

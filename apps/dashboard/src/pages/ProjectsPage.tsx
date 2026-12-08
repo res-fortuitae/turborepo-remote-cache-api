@@ -35,13 +35,7 @@ import { useOrgPermissions } from "../lib/use-org-permissions.ts";
 import { useResource } from "../lib/use-resource.ts";
 import { slugify } from "./NewOrgPage.tsx";
 
-function CreateProjectDialog({
-  open,
-  onOpenChange,
-}: {
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
-}) {
+function CreateProjectForm({ onCancel }: { readonly onCancel: () => void }) {
   const org = useOrg();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState<string>();
@@ -58,6 +52,53 @@ function CreateProjectDialog({
   }
 
   return (
+    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="new-project-name">Name</FieldLabel>
+          <Input
+            id="new-project-name"
+            required
+            maxLength={100}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="new-project-slug">Slug</FieldLabel>
+          <Input
+            id="new-project-slug"
+            required
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            maxLength={64}
+            className="font-mono"
+            value={effectiveSlug}
+            onChange={(event) => setSlug(event.target.value)}
+          />
+        </Field>
+      </FieldGroup>
+      {action.error === undefined ? null : <ErrorState error={action.error} />}
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={action.busy || !name.trim() || !effectiveSlug}>
+          {action.busy ? "Creating…" : "Create project"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function CreateProjectDialog({
+  open,
+  onOpenChange,
+}: {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+}) {
+  // Dialog content unmounts on close, so the form resets while focus still returns to the trigger.
+  return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
@@ -66,41 +107,7 @@ function CreateProjectDialog({
             An isolated cache namespace, usually one repository.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-5">
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor="new-project-name">Name</FieldLabel>
-              <Input
-                id="new-project-name"
-                required
-                maxLength={100}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="new-project-slug">Slug</FieldLabel>
-              <Input
-                id="new-project-slug"
-                required
-                pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                maxLength={64}
-                className="font-mono"
-                value={effectiveSlug}
-                onChange={(event) => setSlug(event.target.value)}
-              />
-            </Field>
-          </FieldGroup>
-          {action.error === undefined ? null : <ErrorState error={action.error} />}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={action.busy || !name.trim() || !effectiveSlug}>
-              {action.busy ? "Creating…" : "Create project"}
-            </Button>
-          </DialogFooter>
-        </form>
+        <CreateProjectForm onCancel={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
@@ -136,7 +143,7 @@ export function ProjectsPage() {
           ) : null
         }
       />
-      {creating ? <CreateProjectDialog open onOpenChange={setCreating} /> : null}
+      <CreateProjectDialog open={creating} onOpenChange={setCreating} />
       <div className="relative max-w-sm">
         <Search
           aria-hidden="true"
