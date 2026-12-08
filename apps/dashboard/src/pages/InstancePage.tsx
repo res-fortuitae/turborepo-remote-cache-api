@@ -559,7 +559,7 @@ export function InstancePage() {
           </div>
         }
       />
-      <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
+      <Tabs className="gap-6" value={tab} onValueChange={(value) => setTab(String(value))}>
         <TabsList aria-label="Instance sections">
           <TabsTrigger value="organizations">Organizations</TabsTrigger>
           {!readOnly ? (

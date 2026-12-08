@@ -5,7 +5,6 @@ import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardDescription,
   CardContent,
   CardFooter,
@@ -93,9 +92,9 @@ export function DevicePage({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
-          <h1>Authorize your CLI</h1>
-        </CardTitle>
+        <h1 data-slot="card-title" className="text-sm font-medium">
+          Authorize your CLI
+        </h1>
         <CardDescription>
           Only approve a device in your possession. Never approve an unexpected request or a code
           sent by someone else.

@@ -117,9 +117,9 @@ export function NewOrgPage() {
     <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-10">
       <Card>
         <CardHeader>
-          <CardTitle>
-            <h1>Create an organization</h1>
-          </CardTitle>
+          <h1 data-slot="card-title" className="text-sm font-medium">
+            Create an organization
+          </h1>
           <CardDescription>
             Organizations own projects, members, credentials and audit history.
           </CardDescription>
