@@ -36,11 +36,7 @@ import {
   PageHeader,
   formatDate,
 } from "../components/common.tsx";
-import {
-  ConfirmDialog,
-  NativeSelect,
-  useAction,
-} from "../components/forms.tsx";
+import { ConfirmDialog, NativeSelect, useAction } from "../components/forms.tsx";
 import { PolicyEditor } from "../components/oidc/PolicyEditor.tsx";
 import {
   clampKeyDays,
@@ -72,8 +68,8 @@ function PolicyTester({ projectId }: { readonly projectId: string }) {
       <CardHeader>
         <CardTitle>Test sample claims</CardTitle>
         <CardDescription>
-          Simulation only. Paste decoded claims, without the token. This does
-          not verify a signature or issue credentials.
+          Simulation only. Paste decoded claims, without the token. This does not verify a signature
+          or issue credentials.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -96,9 +92,7 @@ function PolicyTester({ projectId }: { readonly projectId: string }) {
         >
           Test policies
         </Button>
-        {action.error === undefined ? null : (
-          <ErrorState error={action.error} />
-        )}
+        {action.error === undefined ? null : <ErrorState error={action.error} />}
         {report ? (
           <div className="flex flex-col gap-4" role="status">
             <p>
@@ -107,10 +101,7 @@ function PolicyTester({ projectId }: { readonly projectId: string }) {
                 : "No enabled, guardrail-safe policy matches."}
             </p>
             {report.policies.map((policy) => (
-              <div
-                key={policy.policyId}
-                className="rounded-md border p-3 text-xs"
-              >
+              <div key={policy.policyId} className="rounded-md border p-3 text-xs">
                 <p className="mb-2 font-mono">
                   {policy.policyId} {policy.enabled ? "" : "(disabled)"}
                 </p>
@@ -120,10 +111,7 @@ function PolicyTester({ projectId }: { readonly projectId: string }) {
                   </p>
                 ))}
                 {[...policy.errors, ...policy.warnings].map((finding, i) => (
-                  <p
-                    key={`${finding.code}:${i}`}
-                    className="mt-1 text-muted-foreground"
-                  >
+                  <p key={`${finding.code}:${i}`} className="mt-1 text-muted-foreground">
                     {finding.claim ? `${finding.claim}: ` : ""}
                     {finding.message}
                   </p>
@@ -152,8 +140,7 @@ function TrustPolicies({ projectId }: { readonly projectId: string }) {
           <div className="flex flex-col gap-1">
             <CardTitle>OIDC trust policies</CardTitle>
             <CardDescription>
-              Prefer short-lived, project-scoped credentials. Read only is the
-              default.
+              Prefer short-lived, project-scoped credentials. Read only is the default.
             </CardDescription>
           </div>
           <Button onClick={() => setEditing("new")}>
@@ -183,44 +170,25 @@ function TrustPolicies({ projectId }: { readonly projectId: string }) {
                     <span className="font-medium">
                       {policy.label || policy.provider}{" "}
                       <Badge variant="outline">{policy.scope}</Badge>{" "}
-                      {!policy.enabled ? (
-                        <Badge variant="outline">Disabled</Badge>
-                      ) : null}
+                      {!policy.enabled ? <Badge variant="outline">Disabled</Badge> : null}
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {policy.ttlSeconds}s · {policy.issuer}
                     </span>
-                    {[...policy.errors, ...policy.warnings].map(
-                      (finding, i) => (
-                        <p
-                          className="text-xs text-muted-foreground"
-                          key={`${finding.code}:${i}`}
-                        >
-                          {finding.message}
-                        </p>
-                      ),
-                    )}
+                    {[...policy.errors, ...policy.warnings].map((finding, i) => (
+                      <p className="text-xs text-muted-foreground" key={`${finding.code}:${i}`}>
+                        {finding.message}
+                      </p>
+                    ))}
                   </div>
                   <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setEditing(policy)}
-                    >
+                    <Button variant="outline" size="sm" onClick={() => setEditing(policy)}>
                       Edit
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setToggling(policy)}
-                    >
+                    <Button variant="outline" size="sm" onClick={() => setToggling(policy)}>
                       {policy.enabled ? "Disable" : "Enable"}
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setRemoving(policy)}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setRemoving(policy)}>
                       Delete
                     </Button>
                   </div>
@@ -245,11 +213,7 @@ function TrustPolicies({ projectId }: { readonly projectId: string }) {
         destructive={toggling?.enabled}
         onConfirm={async () => {
           if (!toggling) return;
-          await savePolicy(
-            projectId,
-            { ...toggling, enabled: !toggling.enabled },
-            toggling.id,
-          );
+          await savePolicy(projectId, { ...toggling, enabled: !toggling.enabled }, toggling.id);
           resource.reload();
         }}
       />
@@ -261,12 +225,9 @@ function TrustPolicies({ projectId }: { readonly projectId: string }) {
       >
         <SheetContent className="overflow-y-auto sm:max-w-xl">
           <SheetHeader>
-            <SheetTitle>
-              {editing === "new" ? "New trust policy" : "Edit trust policy"}
-            </SheetTitle>
+            <SheetTitle>{editing === "new" ? "New trust policy" : "Edit trust policy"}</SheetTitle>
             <SheetDescription>
-              Server guardrails validate immutable IDs, audience, scope and
-              trusted writes.
+              Server guardrails validate immutable IDs, audience, scope and trusted writes.
             </SheetDescription>
           </SheetHeader>
           <div className="p-4">
@@ -314,9 +275,7 @@ function ApiKeys({
   readonly onSwitch: () => void;
 }) {
   const org = useOrg();
-  const resource = useResource(`keys:${org.id}`, (signal) =>
-    listKeys(org.id, signal),
-  );
+  const resource = useResource(`keys:${org.id}`, (signal) => listKeys(org.id, signal));
   const policy = useResource(`credential-policy:${org.id}`, (signal) =>
     credentialPolicy(org.id, signal),
   );
@@ -345,8 +304,8 @@ function ApiKeys({
         </Button>
         {disallowed ? (
           <p role="status">
-            API-key creation is disabled by instance or organization policy.
-            Existing keys are rejected while this policy is in effect.
+            API-key creation is disabled by instance or organization policy. Existing keys are
+            rejected while this policy is in effect.
           </p>
         ) : null}
         {resource.status === "error" ? (
@@ -374,15 +333,9 @@ function ApiKeys({
                         <span className="flex flex-wrap items-center gap-2">
                           {key.name || key.id}
                           <Badge variant="outline">Less secure</Badge>
-                          {!key.enabled ? (
-                            <Badge variant="outline">Revoked</Badge>
-                          ) : null}
-                          {attention.old ? (
-                            <Badge variant="secondary">Old</Badge>
-                          ) : null}
-                          {attention.unused ? (
-                            <Badge variant="secondary">Unused</Badge>
-                          ) : null}
+                          {!key.enabled ? <Badge variant="outline">Revoked</Badge> : null}
+                          {attention.old ? <Badge variant="secondary">Old</Badge> : null}
+                          {attention.unused ? <Badge variant="secondary">Unused</Badge> : null}
                         </span>
                       </TableCell>
                       <TableCell className="text-xs">
@@ -393,9 +346,7 @@ function ApiKeys({
                           : "Never used"}
                       </TableCell>
                       <TableCell>
-                        {key.expiresAt
-                          ? formatDate(key.expiresAt)
-                          : "No expiry"}
+                        {key.expiresAt ? formatDate(key.expiresAt) : "No expiry"}
                       </TableCell>
                       <TableCell>
                         <Button
@@ -415,18 +366,12 @@ function ApiKeys({
         )}
         {secret ? (
           <div className="flex flex-col gap-3 rounded-md border p-4">
-            <p className="text-sm font-medium">
-              Copy this key now. It will not be shown again.
-            </p>
+            <p className="text-sm font-medium">Copy this key now. It will not be shown again.</p>
             <div className="flex items-center gap-2">
               <code className="break-all font-mono text-xs">{secret}</code>
               <CopyButton text={secret} label="Copy API key" />
             </div>
-            <Button
-              className="self-start"
-              variant="outline"
-              onClick={() => setSecret(undefined)}
-            >
+            <Button className="self-start" variant="outline" onClick={() => setSecret(undefined)}>
               I've saved the key
             </Button>
           </div>
@@ -474,8 +419,7 @@ function ApiKeys({
                   value={expiry}
                   onChange={(e) => setDays(e.target.value)}
                   onBlur={() => {
-                    if (expiry !== "")
-                      setDays(String(clampKeyDays(Number(expiry), maximum)));
+                    if (expiry !== "") setDays(String(clampKeyDays(Number(expiry), maximum)));
                   }}
                 />
               </Field>
@@ -496,18 +440,14 @@ function ApiKeys({
             ) : null}
             <Button
               className="self-start"
-              disabled={
-                action.busy || policy.status !== "ready" || !name.trim()
-              }
+              disabled={action.busy || policy.status !== "ready" || !name.trim()}
               type="submit"
             >
               Create API key
             </Button>
           </form>
         ) : null}
-        {action.error === undefined ? null : (
-          <ErrorState error={action.error} />
-        )}
+        {action.error === undefined ? null : <ErrorState error={action.error} />}
       </CardContent>
       <ConfirmDialog
         open={revoking !== undefined}
@@ -531,17 +471,12 @@ function ApiKeys({
 
 export function CredentialsPage() {
   const org = useOrg();
-  const projects = useResource(`projects:${org.id}`, (signal) =>
-    listProjects(org.id, signal),
-  );
+  const projects = useResource(`projects:${org.id}`, (signal) => listProjects(org.id, signal));
   const [project, setProject] = useState("");
   const [section, setSection] = useState("oidc");
-  const exchanges = useResource(`exchanges:${org.id}`, (signal) =>
-    recentExchanges(org.id, signal),
-  );
+  const exchanges = useResource(`exchanges:${org.id}`, (signal) => recentExchanges(org.id, signal));
   const selected =
-    projects.data?.items.find((item) => item.id === project)?.id ??
-    projects.data?.items[0]?.id;
+    projects.data?.items.find((item) => item.id === project)?.id ?? projects.data?.items[0]?.id;
   return (
     <>
       <PageHeader
@@ -586,18 +521,13 @@ export function CredentialsPage() {
       ) : section === "oidc" ? (
         <TrustPolicies key={selected} projectId={selected} />
       ) : (
-        <ApiKeys
-          key={selected}
-          projectId={selected}
-          onSwitch={() => setSection("oidc")}
-        />
+        <ApiKeys key={selected} projectId={selected} onSwitch={() => setSection("oidc")} />
       )}
       <Card>
         <CardHeader>
           <CardTitle>Recent exchange attempts</CardTitle>
           <CardDescription>
-            Allowed and denied exchanges in the last seven days. Audit access is
-            required.
+            Allowed and denied exchanges in the last seven days. Audit access is required.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -606,9 +536,7 @@ export function CredentialsPage() {
           ) : !exchanges.data ? (
             <LoadingRows />
           ) : exchanges.data.items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No exchanges recorded.
-            </p>
+            <p className="text-sm text-muted-foreground">No exchanges recorded.</p>
           ) : (
             <Table aria-label="Recent exchange attempts">
               <TableHeader>
@@ -631,19 +559,12 @@ export function CredentialsPage() {
                         <code className="text-xs">{event.projectId}</code>
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant={
-                            event.outcome === "deny" ? "destructive" : "outline"
-                          }
-                        >
+                        <Badge variant={event.outcome === "deny" ? "destructive" : "outline"}>
                           {event.outcome}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {event.reason ??
-                          (event.outcome === "allow"
-                            ? "Matched trust policy"
-                            : "—")}
+                        {event.reason ?? (event.outcome === "allow" ? "Matched trust policy" : "—")}
                       </TableCell>
                     </TableRow>
                   ))}

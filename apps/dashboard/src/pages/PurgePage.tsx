@@ -3,12 +3,7 @@ import { PurgeFilter, PurgeReport } from "@repo/shared";
 import { Schema } from "effect";
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldDescription,
-} from "@repo/ui/components/field";
+import { Field, FieldGroup, FieldLabel, FieldDescription } from "@repo/ui/components/field";
 import {
   Card,
   CardHeader,
@@ -20,12 +15,7 @@ import {
 import { ConfirmDialog, NativeSelect } from "../components/forms.tsx";
 import { ErrorState, PageHeader, formatBytes } from "../components/common.tsx";
 import { useOrg } from "../lib/org.tsx";
-import {
-  confirmPurge,
-  getPurge,
-  listProjects,
-  previewPurge,
-} from "../lib/projects.ts";
+import { confirmPurge, getPurge, listProjects, previewPurge } from "../lib/projects.ts";
 import { useResource } from "../lib/use-resource.ts";
 
 const filters = [
@@ -94,10 +84,7 @@ function OrgPurgePage() {
           Object.fromEntries(
             Object.entries(filter)
               .filter(([, v]) => v)
-              .map(([key, v]) => [
-                key,
-                key === "since" || key === "until" ? toIso(v) : v,
-              ]),
+              .map(([key, v]) => [key, key === "since" || key === "until" ? toIso(v) : v]),
           ),
         );
         report = await previewPurge(selectedProject, body);
@@ -159,18 +146,13 @@ function OrgPurgePage() {
                   ))}
                 </NativeSelect>
                 {projects.status === "error" && (
-                  <ErrorState
-                    error={projects.error}
-                    onRetry={projects.reload}
-                  />
+                  <ErrorState error={projects.error} onRetry={projects.reload} />
                 )}
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 {filters.map((key) => (
                   <Field key={key}>
-                    <FieldLabel htmlFor={`purge-${key}`}>
-                      {labels[key]}
-                    </FieldLabel>
+                    <FieldLabel htmlFor={`purge-${key}`}>{labels[key]}</FieldLabel>
                     <Input
                       id={`purge-${key}`}
                       type={dateFilters.has(key) ? "datetime-local" : "text"}
@@ -184,9 +166,8 @@ function OrgPurgePage() {
                 ))}
               </div>
               <FieldDescription>
-                Use at least one filter. Jobs over 1,000 matching artifacts
-                require a narrower filter. Preview confirmation expires after 15
-                minutes.
+                Use at least one filter. Jobs over 1,000 matching artifacts require a narrower
+                filter. Preview confirmation expires after 15 minutes.
               </FieldDescription>
             </FieldGroup>
             <Button
@@ -209,7 +190,7 @@ function OrgPurgePage() {
           open={confirming}
           onOpenChange={setConfirming}
           title="Permanently delete artifacts?"
-          description={`Delete ${job.report.count} artifacts (${formatBytes(job.report.bytes)}) from ${selected.name} in ${org.name}. This cannot be undone.`}
+          description={`Delete ${job.report.count.toLocaleString("en-US")} artifacts (${formatBytes(job.report.bytes)}) from ${selected.name} in ${org.name}. This cannot be undone.`}
           typed={selected.slug}
           destructive
           confirmLabel="Permanently delete artifacts"
@@ -227,13 +208,12 @@ function OrgPurgePage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <p role="status">
-              {job.report.count} artifacts · {formatBytes(job.report.bytes)}{" "}
-              matched. {job.report.removed} removed or already absent.
+              {job.report.count.toLocaleString("en-US")} artifacts · {formatBytes(job.report.bytes)}{" "}
+              matched. {job.report.removed.toLocaleString("en-US")} removed or already absent.
             </p>
             <p className="text-sm text-muted-foreground">
-              Deletion is permanent. Project uploads pause while the job runs.
-              New uploads after the preview and changed object versions are
-              excluded.
+              Deletion is permanent. Project uploads pause while the job runs. New uploads after the
+              preview and changed object versions are excluded.
             </p>
             {job.report.state === "too_large" && (
               <p role="alert">Narrow the filter and create another preview.</p>
