@@ -147,7 +147,9 @@ const ceilingText = (name: string, ceilings: Policy) => {
   const value = field?.ceiling ? ceilings[field.ceiling] : undefined;
   return value === undefined
     ? undefined
-    : `Maximum: ${String(value)}${field?.unit ? ` ${field.unit}` : ""}`;
+    : field?.unit === "bytes"
+      ? `Maximum: ${formatBytes(Number(value))}`
+      : `Maximum: ${String(value)}${field?.unit ? ` ${field.unit}` : ""}`;
 };
 
 function PolicyForm({
@@ -249,6 +251,9 @@ function PolicyForm({
                 <FieldDescription>
                   {POLICY_FIELDS[name]?.description ?? "No description available."}
                   {Array.isArray(value) ? " One exact value per line." : ""}
+                  {POLICY_FIELDS[name]?.unit === "bytes" && typeof value === "number"
+                    ? ` Currently ${formatBytes(value)}.`
+                    : ""}
                   {ceilingText(name, ceilings) ? ` ${ceilingText(name, ceilings)}.` : ""}
                 </FieldDescription>
               </>
@@ -545,6 +550,7 @@ function Users() {
                           <Button
                             size="sm"
                             variant="outline"
+                            aria-label={`Restore ${user.name}`}
                             onClick={() => setSelected({ user, action: "unban" })}
                           >
                             Restore

@@ -77,12 +77,6 @@ function Trend({
           className="w-full text-primary"
         >
           <line x1="40" x2="600" y1="160" y2="160" stroke="currentColor" opacity="0.2" />
-          <text x="5" y="25" fill="currentColor" fontSize="10">
-            {format(max)}
-          </text>
-          <text x="15" y="163" fill="currentColor" fontSize="10">
-            0
-          </text>
           <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" />
           {series.map((point, i) => (
             <circle
@@ -97,13 +91,12 @@ function Trend({
               </title>
             </circle>
           ))}
-          <text x="40" y="190" fill="currentColor" fontSize="10">
-            {series[0]?.ts.slice(0, 16).replace("T", " ")}
-          </text>
-          <text x="600" y="190" textAnchor="end" fill="currentColor" fontSize="10">
-            {series.at(-1)?.ts.slice(0, 16).replace("T", " ")}
-          </text>
         </svg>
+        <div className="mt-1 flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground">
+          <span>{series[0]?.ts.slice(0, 16).replace("T", " ")} UTC</span>
+          <span>Peak {format(max)}</span>
+          <span>{series.at(-1)?.ts.slice(0, 16).replace("T", " ")} UTC</span>
+        </div>
         <details>
           <summary className="cursor-pointer text-xs text-muted-foreground">Data table</summary>
           <Table>

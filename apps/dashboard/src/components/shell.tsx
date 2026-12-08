@@ -145,7 +145,11 @@ function Navigation({
   const { path: current } = splitLocation(useLocation());
   const role = session.user.role;
   const visible = navItems.filter((item) => item.section !== "Instance" || isInstanceRole(role));
-  const sections = [...new Set(visible.map((item) => item.section))];
+  const sections = [
+    ...new Set(
+      visible.filter((item) => itemPath(item, org?.slug) !== undefined).map((item) => item.section),
+    ),
+  ];
 
   // The longest matching prefix wins, so Overview isn't active on every org page.
   const activePath = visible
@@ -248,8 +252,14 @@ export function AppShell({
   }
 
   useEffect(() => {
-    document.title = `${title} · ${scopeName} · Remote Cache`;
-  }, [title, scopeName]);
+    document.title = [
+      title,
+      org?.name ?? (onInstanceRoute ? "Instance" : undefined),
+      "Remote Cache",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }, [title, org?.name, onInstanceRoute]);
 
   return (
     <div className="min-h-svh bg-background">

@@ -65,13 +65,13 @@ export function CapabilitiesPage() {
                   </CardHeader>
                   <CardContent className="flex flex-col gap-4">
                     <div>
-                      <h2 className="text-xs font-medium">Fallback</h2>
+                      <h3 className="text-xs font-medium">Fallback</h3>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">
                         {feature.fallback}
                       </p>
                     </div>
                     <div>
-                      <h2 className="text-xs font-medium">What unlocks more</h2>
+                      <h3 className="text-xs font-medium">What unlocks more</h3>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">
                         {feature.upgrade}
                       </p>
