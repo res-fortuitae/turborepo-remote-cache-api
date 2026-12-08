@@ -415,7 +415,7 @@ export function AnalyticsPage({ instance = false }: { readonly instance?: boolea
               <Card key={label}>
                 <CardHeader>
                   <CardDescription>{label}</CardDescription>
-                  <CardTitle className="font-mono text-xl">{value}</CardTitle>
+                  <div className="font-mono text-xl font-medium">{value}</div>
                 </CardHeader>
               </Card>
             ))}

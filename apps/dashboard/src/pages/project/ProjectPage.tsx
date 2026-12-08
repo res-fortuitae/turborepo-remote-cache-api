@@ -178,7 +178,12 @@ export function ProjectPage({ projectId }: { readonly projectId: string }) {
     );
 
   if (project.status === "error")
-    return <ErrorState error={project.error} onRetry={project.reload} />;
+    return (
+      <>
+        <PageHeader eyebrow="Project" title="Project" />
+        <ErrorState error={project.error} onRetry={project.reload} />
+      </>
+    );
 
   if (!project.data) return <LoadingRows rows={5} />;
   const data = project.data;

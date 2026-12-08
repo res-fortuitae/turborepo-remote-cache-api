@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DatabaseZap, Eraser } from "lucide-react";
 import type { ProjectStorage, PurgeReport } from "@repo/shared";
 import { Button } from "@repo/ui/components/button";
@@ -30,7 +30,14 @@ function PurgeCache({
   const [pollError, setPollError] = useState<unknown>();
   const [retry, setRetry] = useState(0);
   const action = useAction();
+  const removeRef = useRef<HTMLButtonElement>(null);
+  const previewRef = useRef<HTMLButtonElement>(null);
   const running = job && ["scanning", "queued"].includes(job.state);
+
+  const ready = job?.state === "ready";
+  useEffect(() => {
+    if (ready) removeRef.current?.focus();
+  }, [ready]);
 
   useEffect(() => {
     if (!job || !running) return;
@@ -109,6 +116,7 @@ function PurgeCache({
         {job?.state === "ready" ? (
           <>
             <Button
+              ref={removeRef}
               variant="destructive"
               onClick={() => setConfirming(true)}
               disabled={job.count === 0}
@@ -116,12 +124,19 @@ function PurgeCache({
               <Eraser data-icon="inline-start" />
               Remove {job.count} artifact{job.count === 1 ? "" : "s"}
             </Button>
-            <Button variant="outline" onClick={() => setJob(undefined)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setJob(undefined);
+                requestAnimationFrame(() => previewRef.current?.focus());
+              }}
+            >
               Cancel
             </Button>
           </>
         ) : running ? null : (
           <Button
+            ref={previewRef}
             variant="outline"
             disabled={action.busy}
             onClick={() =>

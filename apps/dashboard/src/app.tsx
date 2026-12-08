@@ -200,10 +200,12 @@ function SignedIn({
 function Standalone({ children }: { readonly children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-8 bg-background p-6">
-      <a href={href("/")} className="flex items-center gap-2.5 font-semibold tracking-tight">
-        <BrandMark className="size-6" />
-        Remote Cache
-      </a>
+      <header>
+        <a href={href("/")} className="flex items-center gap-2.5 font-semibold tracking-tight">
+          <BrandMark className="size-6" />
+          Remote Cache
+        </a>
+      </header>
       <main className="w-full max-w-xl">{children}</main>
     </div>
   );

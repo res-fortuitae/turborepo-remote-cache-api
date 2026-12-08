@@ -46,8 +46,109 @@ import {
 import { href, navigate } from "../lib/router.tsx";
 import { useResource } from "../lib/use-resource.ts";
 
-const label = (name: string) =>
+const fallbackLabel = (name: string) =>
   name.replace(/([A-Z])/g, " $1").replace(/^./, (value) => value.toUpperCase());
+
+const POLICY_FIELDS: Record<
+  string,
+  { label: string; description: string; ceiling?: string; unit?: string }
+> = {
+  cacheRequestsPerMinute: {
+    label: "Cache requests per minute",
+    description: "Rate limit for cache requests from one client.",
+    ceiling: "maxCacheRequestsPerMinute",
+    unit: "requests/min",
+  },
+  maxQueryHashes: {
+    label: "Hashes per query",
+    description: "Most artifact hashes a client may check in one request.",
+    ceiling: "maxQueryHashes",
+  },
+  orgCreation: {
+    label: "Who can create organizations",
+    description:
+      "“anyone” lets every signed-in user create one; “admins” restricts it to instance admins.",
+  },
+  allowedEmailDomains: {
+    label: "Allowed email domains",
+    description:
+      "Only users with these email domains can sign up. Leave empty to allow any domain.",
+  },
+  allowedGithubOrgs: {
+    label: "Allowed GitHub organizations",
+    description:
+      "Only members of these GitHub organizations can sign in. Leave empty to allow any.",
+  },
+  allowedOidcIssuers: {
+    label: "Allowed OIDC issuers",
+    description:
+      "CI identity providers whose tokens can be exchanged for cache access. Leave empty to allow none.",
+  },
+  maxTokenTtlSeconds: {
+    label: "Maximum token lifetime",
+    description: "How long a cache token stays valid after it is issued.",
+    ceiling: "maxTokenTtlSeconds",
+    unit: "seconds",
+  },
+  developerCacheWrites: {
+    label: "Developers can write to the cache",
+    description: "Lets developer tokens upload artifacts. CI tokens are not affected.",
+  },
+  apiKeys: {
+    label: "API keys",
+    description:
+      "“allowed” permits them, “warn” permits them with a warning, “disallowed” blocks them.",
+  },
+  maxApiKeyLifetimeDays: {
+    label: "Maximum API key lifetime",
+    description: "Longest an API key can stay valid.",
+    ceiling: "maxApiKeyLifetimeDays",
+    unit: "days",
+  },
+  retentionDays: {
+    label: "Artifact retention",
+    description: "Artifacts not used for this long are removed.",
+    ceiling: "maxRetentionDays",
+    unit: "days",
+  },
+  quotaBytes: {
+    label: "Storage quota per project",
+    description: "Default storage limit for each project, in bytes.",
+    ceiling: "maxQuotaBytes",
+    unit: "bytes",
+  },
+  requireArtifactSigning: {
+    label: "Require artifact signing",
+    description: "Reject artifacts that are not signed.",
+  },
+  requireBoundTokens: {
+    label: "Require bound tokens",
+    description: "Tokens only work for the workflow or device they were issued to.",
+  },
+  requirePasskeyForAdmins: {
+    label: "Require passkeys for admins",
+    description:
+      "Admins must sign in with a passkey. Enabling this requires a fresh passkey check.",
+  },
+  oidcWriteWorkflowRefs: {
+    label: "Workflow refs allowed to write",
+    description: "Only these workflow refs can upload via OIDC. Leave empty to allow any ref.",
+  },
+  oidcWriteEnvironments: {
+    label: "Environments allowed to write",
+    description: "Only these CI environments can upload via OIDC. Leave empty to allow any.",
+  },
+};
+
+const label = (name: string) => POLICY_FIELDS[name]?.label ?? fallbackLabel(name);
+
+const ceilingText = (name: string, ceilings: Policy) => {
+  const field = POLICY_FIELDS[name];
+  const value = field?.ceiling ? ceilings[field.ceiling] : undefined;
+  return value === undefined
+    ? undefined
+    : `Maximum: ${String(value)}${field?.unit ? ` ${field.unit}` : ""}`;
+};
 
 function PolicyForm({
   initial,
@@ -96,7 +197,12 @@ function PolicyForm({
                     setSaved(false);
                   }}
                 />
-                <FieldLabel htmlFor={`instance-${name}`}>{label(name)}</FieldLabel>
+                <div className="flex flex-col gap-1">
+                  <FieldLabel htmlFor={`instance-${name}`}>{label(name)}</FieldLabel>
+                  <FieldDescription>
+                    {POLICY_FIELDS[name]?.description ?? "No description available."}
+                  </FieldDescription>
+                </div>
               </>
             ) : (
               <>
@@ -140,21 +246,16 @@ function PolicyForm({
                     }
                   />
                 )}
-                {Array.isArray(value) ? (
-                  <FieldDescription>
-                    One exact value per line. Empty lists use the documented unrestricted/default
-                    behavior.
-                  </FieldDescription>
-                ) : null}
+                <FieldDescription>
+                  {POLICY_FIELDS[name]?.description ?? "No description available."}
+                  {Array.isArray(value) ? " One exact value per line." : ""}
+                  {ceilingText(name, ceilings) ? ` ${ceilingText(name, ceilings)}.` : ""}
+                </FieldDescription>
               </>
             )}
           </Field>
         ))}
       </FieldGroup>
-      <details className="text-xs">
-        <summary>Deployment ceilings</summary>
-        <pre className="overflow-auto">{JSON.stringify(ceilings, null, 2)}</pre>
-      </details>
       <p className="text-xs text-muted-foreground">
         The server clamps settings to deployment ceilings. Enabling passkey enforcement requires a
         fresh passkey check.
@@ -299,6 +400,7 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
                       <Button
                         variant="outline"
                         size="sm"
+                        aria-label={`Enter organization ${org.name}`}
                         onClick={() => {
                           setSelected(org);
                           setReason("");
@@ -452,6 +554,7 @@ function Users() {
                             <Button
                               size="sm"
                               variant="outline"
+                              aria-label={`Ban ${user.name}`}
                               onClick={() => {
                                 setReason("");
                                 setSelected({ user, action: "ban" });
@@ -462,6 +565,7 @@ function Users() {
                             <Button
                               size="sm"
                               variant="ghost"
+                              aria-label={`Revoke sessions for ${user.name}`}
                               onClick={() => setSelected({ user, action: "sessions" })}
                             >
                               Revoke sessions

@@ -235,6 +235,8 @@ export function AppShell({
 }) {
   const [open, setOpen] = useState(false);
   const org = useOptionalOrg();
+  const onInstanceRoute = splitLocation(useLocation()).path.startsWith("/instance");
+  const scopeName = org?.name ?? (onInstanceRoute ? "Instance" : "Remote Cache");
   const signOutAction = useAction();
 
   function handleSignOut() {
@@ -246,8 +248,8 @@ export function AppShell({
   }
 
   useEffect(() => {
-    document.title = `${title} · ${org?.name ?? "Instance"} · Remote Cache`;
-  }, [title, org?.name]);
+    document.title = `${title} · ${scopeName} · Remote Cache`;
+  }, [title, scopeName]);
 
   return (
     <div className="min-h-svh bg-background">
@@ -284,9 +286,7 @@ export function AppShell({
               >
                 <Menu />
               </Button>
-              <span className="truncate text-xs text-muted-foreground">
-                {org?.name ?? "Instance"}
-              </span>
+              <span className="truncate text-xs text-muted-foreground">{scopeName}</span>
               <span aria-hidden="true" className="text-border">
                 /
               </span>
