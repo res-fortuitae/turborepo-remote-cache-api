@@ -11,9 +11,19 @@ import {
   CardTitle,
 } from "@repo/ui/components/card";
 import { Progress } from "@repo/ui/components/progress";
-import { DescriptionList, ErrorState, formatBytes, formatDate } from "../../components/common.tsx";
+import {
+  DescriptionList,
+  ErrorState,
+  formatBytes,
+  formatDate,
+} from "../../components/common.tsx";
 import { ConfirmDialog, useAction } from "../../components/forms.tsx";
-import { EVERYTHING, confirmPurge, getPurge, previewPurge } from "../../lib/projects.ts";
+import {
+  EVERYTHING,
+  confirmPurge,
+  getPurge,
+  previewPurge,
+} from "../../lib/projects.ts";
 
 /** Whole-cache purge through the audited incident-purge job: preview, confirm, follow. */
 function PurgeCache({
@@ -67,14 +77,16 @@ function PurgeCache({
       <CardHeader>
         <CardTitle>Purge the cache</CardTitle>
         <CardDescription>
-          Removes every cached artifact in this project, for example after a poisoned upload. Revoke
-          compromised credentials first. Purges are audited.
+          Removes every cached artifact in this project, for example after a
+          poisoned upload. Revoke compromised credentials first. Purges are
+          audited.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {!job ? null : job.state === "scanning" ? (
           <p className="text-sm text-muted-foreground" role="status">
-            Counting artifacts… {job.count} found so far.
+            Counting artifacts… {job.count.toLocaleString("en-US")} found so
+            far.
           </p>
         ) : job.state === "too_large" ? (
           <ErrorState
@@ -86,7 +98,8 @@ function PurgeCache({
           />
         ) : job.state === "ready" ? (
           <p className="text-sm" role="status">
-            {job.count} artifact{job.count === 1 ? "" : "s"} ({formatBytes(job.bytes)}) will be
+            {job.count.toLocaleString("en-US")} artifact
+            {job.count === 1 ? "" : "s"} ({formatBytes(job.bytes)}) will be
             removed.
           </p>
         ) : (
@@ -96,12 +109,15 @@ function PurgeCache({
               aria-label="Purge progress"
             />
             <p className="text-xs text-muted-foreground">
-              {job.state === "complete" ? "Purge complete." : "Removing…"} {job.removed} of{" "}
-              {job.count} removed ({formatBytes(job.removedBytes)}).
+              {job.state === "complete" ? "Purge complete." : "Removing…"}{" "}
+              {job.removed} of {job.count.toLocaleString("en-US")} removed (
+              {formatBytes(job.removedBytes)}).
             </p>
           </div>
         )}
-        {action.error === undefined ? null : <ErrorState error={action.error} />}
+        {action.error === undefined ? null : (
+          <ErrorState error={action.error} />
+        )}
         {pollError === undefined ? null : (
           <ErrorState
             error={pollError}
@@ -122,7 +138,8 @@ function PurgeCache({
               disabled={job.count === 0}
             >
               <Eraser data-icon="inline-start" />
-              Remove {job.count} artifact{job.count === 1 ? "" : "s"}
+              Remove {job.count.toLocaleString("en-US")} artifact
+              {job.count === 1 ? "" : "s"}
             </Button>
             <Button
               variant="outline"
@@ -146,7 +163,9 @@ function PurgeCache({
             }
           >
             <DatabaseZap data-icon="inline-start" />
-            {job?.state === "complete" ? "Start another purge" : "Preview purge"}
+            {job?.state === "complete"
+              ? "Start another purge"
+              : "Preview purge"}
           </Button>
         )}
       </CardFooter>
@@ -154,7 +173,7 @@ function PurgeCache({
         open={confirming}
         onOpenChange={setConfirming}
         title="Purge the entire cache?"
-        description={`${job?.count ?? 0} artifacts are permanently removed. The next builds run without cache hits and repopulate it.`}
+        description={`${(job?.count ?? 0).toLocaleString("en-US")} artifacts are permanently removed. The next builds run without cache hits and repopulate it.`}
         confirmLabel="Purge cache"
         destructive
         typed={projectSlug}
@@ -179,7 +198,10 @@ export function StorageTab({
   readonly canPurge: boolean;
   readonly onChanged: () => void;
 }) {
-  const usage = storage.limits.quotaBytes > 0 ? storage.bytes / storage.limits.quotaBytes : 0;
+  const usage =
+    storage.limits.quotaBytes > 0
+      ? storage.bytes / storage.limits.quotaBytes
+      : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -200,22 +222,39 @@ export function StorageTab({
                 of {formatBytes(storage.limits.quotaBytes)} quota
               </span>
             </div>
-            <Progress value={Math.min(100, usage * 100)} aria-label="Storage used" />
+            <Progress
+              value={Math.min(100, usage * 100)}
+              aria-label="Storage used"
+            />
           </div>
           <DescriptionList
             items={[
-              ["Artifacts", <span className="font-mono">{storage.objects}</span>],
-              ["Last upload", storage.lastUploadAt ? formatDate(storage.lastUploadAt) : "Never"],
+              [
+                "Artifacts",
+                <span className="font-mono">{storage.objects}</span>,
+              ],
+              [
+                "Last upload",
+                storage.lastUploadAt
+                  ? formatDate(storage.lastUploadAt)
+                  : "Never",
+              ],
               [
                 "Last reconciled",
-                storage.reconciledAt ? formatDate(storage.reconciledAt) : "Not yet",
+                storage.reconciledAt
+                  ? formatDate(storage.reconciledAt)
+                  : "Not yet",
               ],
             ]}
           />
         </CardContent>
       </Card>
       {canPurge ? (
-        <PurgeCache projectId={projectId} projectSlug={projectSlug} onDone={onChanged} />
+        <PurgeCache
+          projectId={projectId}
+          projectSlug={projectSlug}
+          onDone={onChanged}
+        />
       ) : null}
     </div>
   );

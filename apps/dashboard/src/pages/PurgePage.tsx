@@ -3,7 +3,12 @@ import { PurgeFilter, PurgeReport } from "@repo/shared";
 import { Schema } from "effect";
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
-import { Field, FieldGroup, FieldLabel, FieldDescription } from "@repo/ui/components/field";
+import {
+  Field,
+  FieldGroup,
+  FieldLabel,
+  FieldDescription,
+} from "@repo/ui/components/field";
 import {
   Card,
   CardHeader,
@@ -15,7 +20,12 @@ import {
 import { ConfirmDialog, NativeSelect } from "../components/forms.tsx";
 import { ErrorState, PageHeader, formatBytes } from "../components/common.tsx";
 import { useOrg } from "../lib/org.tsx";
-import { confirmPurge, getPurge, listProjects, previewPurge } from "../lib/projects.ts";
+import {
+  confirmPurge,
+  getPurge,
+  listProjects,
+  previewPurge,
+} from "../lib/projects.ts";
 import { useResource } from "../lib/use-resource.ts";
 
 const filters = [
@@ -84,7 +94,10 @@ function OrgPurgePage() {
           Object.fromEntries(
             Object.entries(filter)
               .filter(([, v]) => v)
-              .map(([key, v]) => [key, key === "since" || key === "until" ? toIso(v) : v]),
+              .map(([key, v]) => [
+                key,
+                key === "since" || key === "until" ? toIso(v) : v,
+              ]),
           ),
         );
         report = await previewPurge(selectedProject, body);
@@ -105,6 +118,7 @@ function OrgPurgePage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        eyebrow="Security"
         title="Purge artifacts"
         description="Find artifacts from a compromised build. Revoke the affected credentials first, review the preview, then confirm deletion."
       />
@@ -145,13 +159,18 @@ function OrgPurgePage() {
                   ))}
                 </NativeSelect>
                 {projects.status === "error" && (
-                  <ErrorState error={projects.error} onRetry={projects.reload} />
+                  <ErrorState
+                    error={projects.error}
+                    onRetry={projects.reload}
+                  />
                 )}
               </Field>
               <div className="grid gap-4 sm:grid-cols-2">
                 {filters.map((key) => (
                   <Field key={key}>
-                    <FieldLabel htmlFor={`purge-${key}`}>{labels[key]}</FieldLabel>
+                    <FieldLabel htmlFor={`purge-${key}`}>
+                      {labels[key]}
+                    </FieldLabel>
                     <Input
                       id={`purge-${key}`}
                       type={dateFilters.has(key) ? "datetime-local" : "text"}
@@ -165,8 +184,9 @@ function OrgPurgePage() {
                 ))}
               </div>
               <FieldDescription>
-                Use at least one filter. Jobs over 1,000 matching artifacts require a narrower
-                filter. Preview confirmation expires after 15 minutes.
+                Use at least one filter. Jobs over 1,000 matching artifacts
+                require a narrower filter. Preview confirmation expires after 15
+                minutes.
               </FieldDescription>
             </FieldGroup>
             <Button
@@ -207,12 +227,13 @@ function OrgPurgePage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <p role="status">
-              {job.report.count} artifacts · {formatBytes(job.report.bytes)} matched.{" "}
-              {job.report.removed} removed or already absent.
+              {job.report.count} artifacts · {formatBytes(job.report.bytes)}{" "}
+              matched. {job.report.removed} removed or already absent.
             </p>
             <p className="text-sm text-muted-foreground">
-              Deletion is permanent. Project uploads pause while the job runs. New uploads after the
-              preview and changed object versions are excluded.
+              Deletion is permanent. Project uploads pause while the job runs.
+              New uploads after the preview and changed object versions are
+              excluded.
             </p>
             {job.report.state === "too_large" && (
               <p role="alert">Narrow the filter and create another preview.</p>
