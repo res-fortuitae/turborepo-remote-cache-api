@@ -179,7 +179,7 @@ export function ProjectsPage() {
           No projects match “{query}”.
         </p>
       ) : (
-        <Table>
+        <Table aria-label="Projects">
           <TableHeader>
             <TableRow>
               <TableHead>Project</TableHead>

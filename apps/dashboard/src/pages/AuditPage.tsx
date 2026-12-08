@@ -203,7 +203,7 @@ function AuditTimeline({
           />
         )
       ) : (
-        <Table>
+        <Table aria-label="Audit events">
           <TableHeader>
             <TableRow>
               <TableHead>Time</TableHead>
@@ -238,7 +238,7 @@ function AuditTimeline({
                     size="sm"
                     variant="ghost"
                     onClick={() => setSelected(event)}
-                    aria-label={`Details for ${event.action} at ${event.ts}`}
+                    aria-label={`View details for ${event.action} at ${formatAuditDate(event.ts)}`}
                   >
                     View
                   </Button>

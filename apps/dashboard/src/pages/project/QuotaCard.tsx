@@ -189,7 +189,7 @@ export function QuotaCard({ projectId }: { readonly projectId: string }) {
                 }
               />
               <p className="text-xs text-muted-foreground">
-                Today: {selected.usage.requests} artifact requests;{" "}
+                Today: {selected.usage.requests.toLocaleString("en-US")} artifact requests;{" "}
                 {formatBytes(selected.usage.bandwidthBytes)} transferred.
               </p>
             </div>

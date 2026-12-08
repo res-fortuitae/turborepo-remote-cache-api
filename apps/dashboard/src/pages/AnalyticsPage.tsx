@@ -92,14 +92,14 @@ function Trend({
             </circle>
           ))}
         </svg>
-        <div className="mt-1 flex flex-wrap justify-between gap-x-4 text-xs text-muted-foreground">
+        <div className="mt-1 flex justify-between gap-x-4 text-xs text-muted-foreground">
           <span>{series[0]?.ts.slice(0, 16).replace("T", " ")} UTC</span>
-          <span>Peak {format(max)}</span>
           <span>{series.at(-1)?.ts.slice(0, 16).replace("T", " ")} UTC</span>
         </div>
+        <p className="text-xs text-muted-foreground">Peak {format(max)}</p>
         <details>
           <summary className="cursor-pointer text-xs text-muted-foreground">Data table</summary>
-          <Table>
+          <Table aria-label={title}>
             <TableHeader>
               <TableRow>
                 <TableHead>UTC bucket</TableHead>
@@ -187,7 +187,7 @@ function Drilldowns({
             <p className="text-xs text-muted-foreground">
               Generated {formatAuditDate(resource.data.generatedAt)}
             </p>
-            <Table>
+            <Table aria-label="Project drill-down">
               <TableHeader>
                 <TableRow>
                   <TableHead>Hash / bucket</TableHead>
@@ -261,7 +261,7 @@ function Failures({
         ) : !resource.data ? (
           <LoadingRows />
         ) : (
-          <Table>
+          <Table aria-label="Errors and denials">
             <TableHeader>
               <TableRow>
                 <TableHead>Time</TableHead>
@@ -484,7 +484,13 @@ export function AnalyticsPage({ instance = false }: { readonly instance?: boolea
                   description="Basin rollups publish provider/repository/ref dimensions. Lite mode reports project counters."
                 />
               ) : (
-                <Table>
+                <Table
+                  aria-label={
+                    project
+                      ? "Provider, repository and branch breakdown"
+                      : "Usage by project or organization"
+                  }
+                >
                   <TableHeader>
                     <TableRow>
                       <TableHead>Dimension</TableHead>

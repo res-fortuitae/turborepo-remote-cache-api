@@ -122,7 +122,7 @@ export function AccessTab({
               description="Grant a member or group access below."
             />
           ) : (
-            <Table>
+            <Table aria-label="Grants">
               <TableHeader>
                 <TableRow>
                   <TableHead>Who</TableHead>

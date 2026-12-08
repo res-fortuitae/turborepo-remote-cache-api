@@ -226,6 +226,9 @@ function SidebarBody({
   );
 }
 
+// Module-level so it survives the shell remounting between routes.
+let lastPath: string | undefined;
+
 export function AppShell({
   session,
   title,
@@ -239,7 +242,8 @@ export function AppShell({
 }) {
   const [open, setOpen] = useState(false);
   const org = useOptionalOrg();
-  const onInstanceRoute = splitLocation(useLocation()).path.startsWith("/instance");
+  const currentPath = splitLocation(useLocation()).path;
+  const onInstanceRoute = currentPath.startsWith("/instance");
   const scopeName = org?.name ?? (onInstanceRoute ? "Instance" : "Remote Cache");
   const signOutAction = useAction();
 
@@ -250,6 +254,14 @@ export function AppShell({
       window.location.reload();
     });
   }
+
+  // Move focus to the page on navigation so keyboard and screen-reader users aren't left on <body>.
+  useEffect(() => {
+    if (lastPath !== undefined && lastPath !== currentPath) {
+      document.getElementById("main")?.focus({ preventScroll: true });
+    }
+    lastPath = currentPath;
+  }, [currentPath]);
 
   useEffect(() => {
     document.title = [

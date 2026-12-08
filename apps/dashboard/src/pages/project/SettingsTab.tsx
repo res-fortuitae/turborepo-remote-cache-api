@@ -159,7 +159,7 @@ export function SettingsTab({
                     <Input
                       id="project-retention"
                       aria-invalid={errors.retention !== undefined}
-                      aria-describedby={errors.retention ? "project-retention-error" : undefined}
+                      aria-describedby={`${errors.retention ? "project-retention-error " : ""}project-retention-hint`}
                       type="number"
                       min={1}
                       max={limits?.maxRetentionDays}
@@ -167,7 +167,7 @@ export function SettingsTab({
                       onChange={(event) => setForm({ ...form, retentionDays: event.target.value })}
                     />
                     <FieldError id="project-retention-error">{errors.retention}</FieldError>
-                    <FieldDescription>
+                    <FieldDescription id="project-retention-hint">
                       Artifacts not uploaded again within this window are removed.
                       {limits ? ` Instance maximum: ${limits.maxRetentionDays} days.` : ""}
                     </FieldDescription>
@@ -177,7 +177,7 @@ export function SettingsTab({
                     <Input
                       id="project-max-size"
                       aria-invalid={errors.maxSize !== undefined}
-                      aria-describedby={errors.maxSize ? "project-max-size-error" : undefined}
+                      aria-describedby={`${errors.maxSize ? "project-max-size-error " : ""}project-max-size-hint`}
                       type="number"
                       min={1 / MB}
                       step="any"
@@ -186,7 +186,7 @@ export function SettingsTab({
                       onChange={(event) => setForm({ ...form, maxArtifactMb: event.target.value })}
                     />
                     <FieldError id="project-max-size-error">{errors.maxSize}</FieldError>
-                    <FieldDescription>
+                    <FieldDescription id="project-max-size-hint">
                       {limits ? `Instance maximum: ${formatBytes(limits.maxArtifactBytes)}.` : null}
                     </FieldDescription>
                   </Field>
@@ -268,7 +268,7 @@ export function SettingsTab({
             description="This can't be undone. All cached artifacts are removed."
             confirmLabel="Delete permanently"
             destructive
-            typed={project.id}
+            typed={project.slug}
             onConfirm={async () => {
               await deleteProject(project.id);
               onDeleted();

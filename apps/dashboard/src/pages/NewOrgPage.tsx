@@ -86,6 +86,7 @@ export function CreateOrgForm({
           <FieldLabel htmlFor="org-slug">Team slug</FieldLabel>
           <Input
             id="org-slug"
+            aria-describedby="org-slug-hint"
             required
             pattern="[a-z0-9]+(-[a-z0-9]+)*"
             maxLength={48}
@@ -96,7 +97,7 @@ export function CreateOrgForm({
               setSlug(event.target.value);
             }}
           />
-          <FieldDescription>
+          <FieldDescription id="org-slug-hint">
             Becomes <code className="font-mono">TURBO_TEAM={effectiveSlug || "your-team"}</code>. It
             can't be changed later.
           </FieldDescription>

@@ -313,7 +313,7 @@ function ApiKeys({
         ) : !resource.data ? (
           <LoadingRows />
         ) : (
-          <Table>
+          <Table aria-label="API keys">
             <TableHeader>
               <TableRow>
                 <TableHead>Key</TableHead>
@@ -538,7 +538,7 @@ export function CredentialsPage() {
           ) : exchanges.data.items.length === 0 ? (
             <p className="text-sm text-muted-foreground">No exchanges recorded.</p>
           ) : (
-            <Table>
+            <Table aria-label="Recent exchange attempts">
               <TableHeader>
                 <TableRow>
                   <TableHead>Time</TableHead>

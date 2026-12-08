@@ -193,6 +193,7 @@ function PolicyForm({
               <>
                 <Checkbox
                   id={`instance-${name}`}
+                  aria-describedby={`instance-${name}-hint`}
                   checked={value}
                   onCheckedChange={(checked) => {
                     setPolicy({ ...policy, [name]: checked === true });
@@ -201,7 +202,7 @@ function PolicyForm({
                 />
                 <div className="flex flex-col gap-1">
                   <FieldLabel htmlFor={`instance-${name}`}>{label(name)}</FieldLabel>
-                  <FieldDescription>
+                  <FieldDescription id={`instance-${name}-hint`}>
                     {POLICY_FIELDS[name]?.description ?? "No description available."}
                   </FieldDescription>
                 </div>
@@ -213,6 +214,7 @@ function PolicyForm({
                   <Textarea
                     id={`instance-${name}`}
                     rows={3}
+                    aria-describedby={`instance-${name}-hint`}
                     value={value.join("\n")}
                     onChange={(e) => {
                       setPolicy({ ...policy, [name]: e.target.value.split("\n") });
@@ -222,6 +224,7 @@ function PolicyForm({
                 ) : name === "apiKeys" || name === "orgCreation" ? (
                   <NativeSelect
                     id={`instance-${name}`}
+                    aria-describedby={`instance-${name}-hint`}
                     value={String(value)}
                     onChange={(e) => setPolicy({ ...policy, [name]: e.target.value })}
                   >
@@ -237,6 +240,7 @@ function PolicyForm({
                 ) : (
                   <Input
                     id={`instance-${name}`}
+                    aria-describedby={`instance-${name}-hint`}
                     type={typeof value === "number" ? "number" : "text"}
                     min={typeof value === "number" ? 1 : undefined}
                     value={String(value ?? "")}
@@ -248,7 +252,7 @@ function PolicyForm({
                     }
                   />
                 )}
-                <FieldDescription>
+                <FieldDescription id={`instance-${name}-hint`}>
                   {POLICY_FIELDS[name]?.description ?? "No description available."}
                   {Array.isArray(value) ? " One exact value per line." : ""}
                   {POLICY_FIELDS[name]?.unit === "bytes" && typeof value === "number"
@@ -372,7 +376,7 @@ function Organizations({ readOnly }: { readonly readOnly: boolean }) {
         ) : !resource.data ? (
           <LoadingRows />
         ) : (
-          <Table>
+          <Table aria-label="Organizations">
             <TableHeader>
               <TableRow>
                 <TableHead>Organization</TableHead>
@@ -526,7 +530,7 @@ function Users() {
           <LoadingRows />
         ) : (
           <>
-            <Table>
+            <Table aria-label="Users">
               <TableHeader>
                 <TableRow>
                   <TableHead>User</TableHead>

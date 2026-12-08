@@ -439,7 +439,7 @@ export function MembersPage() {
           ) : page.members.length === 0 ? (
             <EmptyState icon={<Users />} title="No members on this page" />
           ) : (
-            <Table>
+            <Table aria-label="Members">
               <TableHeader>
                 <TableRow>
                   <TableHead>Member</TableHead>
@@ -506,7 +506,7 @@ export function MembersPage() {
             ) : pending.length === 0 ? (
               <EmptyState icon={<Users />} title="No pending invitations" />
             ) : (
-              <Table>
+              <Table aria-label="Pending invitations">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Email</TableHead>
