@@ -241,7 +241,7 @@ export function ProjectPage({ projectId }: { readonly projectId: string }) {
         </Alert>
       ) : null}
       <Tabs
-        className="gap-6"
+        className="gap-8"
         value={tab}
         onValueChange={(value) => navigate(`${base}?tab=${String(value)}`, { replace: true })}
       >

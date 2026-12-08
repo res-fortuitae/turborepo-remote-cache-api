@@ -127,9 +127,7 @@ export function SettingsTab({
                       value={form.name}
                       onChange={(event) => setForm({ ...form, name: event.target.value })}
                     />
-                    <FieldError id="project-name-error" role="status">
-                      {errors.name}
-                    </FieldError>
+                    <FieldError id="project-name-error">{errors.name}</FieldError>
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="project-slug">Slug</FieldLabel>
@@ -142,9 +140,7 @@ export function SettingsTab({
                       value={form.slug}
                       onChange={(event) => setForm({ ...form, slug: event.target.value })}
                     />
-                    <FieldError id="project-slug-error" role="status">
-                      {errors.slug}
-                    </FieldError>
+                    <FieldError id="project-slug-error">{errors.slug}</FieldError>
                   </Field>
                 </div>
                 <Field>
@@ -170,9 +166,7 @@ export function SettingsTab({
                       value={form.retentionDays}
                       onChange={(event) => setForm({ ...form, retentionDays: event.target.value })}
                     />
-                    <FieldError id="project-retention-error" role="status">
-                      {errors.retention}
-                    </FieldError>
+                    <FieldError id="project-retention-error">{errors.retention}</FieldError>
                     <FieldDescription>
                       Artifacts not uploaded again within this window are removed.
                       {limits ? ` Instance maximum: ${limits.maxRetentionDays} days.` : ""}
@@ -191,9 +185,7 @@ export function SettingsTab({
                       value={form.maxArtifactMb}
                       onChange={(event) => setForm({ ...form, maxArtifactMb: event.target.value })}
                     />
-                    <FieldError id="project-max-size-error" role="status">
-                      {errors.maxSize}
-                    </FieldError>
+                    <FieldError id="project-max-size-error">{errors.maxSize}</FieldError>
                     <FieldDescription>
                       {limits ? `Instance maximum: ${formatBytes(limits.maxArtifactBytes)}.` : null}
                     </FieldDescription>
