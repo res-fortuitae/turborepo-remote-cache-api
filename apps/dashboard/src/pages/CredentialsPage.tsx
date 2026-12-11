@@ -136,7 +136,7 @@ function TrustPolicies({ projectId }: { readonly projectId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <Card>
-        <CardHeader className="flex-row items-start justify-between">
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
             <CardTitle>OIDC trust policies</CardTitle>
             <CardDescription>
@@ -313,7 +313,7 @@ function ApiKeys({
         ) : !resource.data ? (
           <LoadingRows />
         ) : (
-          <Table>
+          <Table aria-label="API keys">
             <TableHeader>
               <TableRow>
                 <TableHead>Key</TableHead>
@@ -538,7 +538,7 @@ export function CredentialsPage() {
           ) : exchanges.data.items.length === 0 ? (
             <p className="text-sm text-muted-foreground">No exchanges recorded.</p>
           ) : (
-            <Table>
+            <Table aria-label="Recent exchange attempts">
               <TableHeader>
                 <TableRow>
                   <TableHead>Time</TableHead>
@@ -559,9 +559,13 @@ export function CredentialsPage() {
                         <code className="text-xs">{event.projectId}</code>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline">{event.outcome}</Badge>
+                        <Badge variant={event.outcome === "deny" ? "destructive" : "outline"}>
+                          {event.outcome}
+                        </Badge>
                       </TableCell>
-                      <TableCell>{event.reason ?? "Matched trust policy"}</TableCell>
+                      <TableCell>
+                        {event.reason ?? (event.outcome === "allow" ? "Matched trust policy" : "—")}
+                      </TableCell>
                     </TableRow>
                   ))}
               </TableBody>

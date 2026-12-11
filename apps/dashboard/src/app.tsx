@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Compass } from "lucide-react";
-import { Button } from "@repo/ui/components/button";
+import { buttonVariants } from "@repo/ui/components/button";
 import { BrandMark } from "./components/brand.tsx";
-import { EmptyState, ErrorState } from "./components/common.tsx";
+import { EmptyState, ErrorState, PageHeader } from "./components/common.tsx";
 import { AppShell, isInstanceRole } from "./components/shell.tsx";
 import { authClient, type Session } from "./lib/auth-client.ts";
 import { OrgProvider, orgPath } from "./lib/org.tsx";
@@ -34,14 +34,15 @@ function Redirect({ to }: { readonly to: string }) {
 function NotFound({ session }: { readonly session: Session }) {
   return (
     <AppShell session={session} title="Not found">
+      <PageHeader title="Page not found" />
       <EmptyState
         icon={<Compass />}
         title="This page doesn't exist"
         description="It may have moved, or you may not have access to it."
         action={
-          <Button render={<a href={href("/")} />} nativeButton={false}>
+          <a href={href("/")} className={buttonVariants()}>
             Go to dashboard
-          </Button>
+          </a>
         }
       />
     </AppShell>
@@ -199,10 +200,12 @@ function SignedIn({
 function Standalone({ children }: { readonly children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col items-center justify-center gap-8 bg-background p-6">
-      <a href={href("/")} className="flex items-center gap-2.5 font-semibold tracking-tight">
-        <BrandMark className="size-6" />
-        Remote Cache
-      </a>
+      <header>
+        <a href={href("/")} className="flex items-center gap-2.5 font-semibold tracking-tight">
+          <BrandMark className="size-6" />
+          Remote Cache
+        </a>
+      </header>
       <main className="w-full max-w-xl">{children}</main>
     </div>
   );

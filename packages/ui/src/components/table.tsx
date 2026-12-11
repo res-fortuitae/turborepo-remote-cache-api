@@ -4,8 +4,36 @@ import * as React from "react";
 import { cn } from "cn";
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [scrolls, setScrolls] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
+
+  // Only a table that actually scrolls needs to be keyboard-focusable.
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div
+      ref={ref}
+      data-slot="table-container"
+      {...(scrolls
+        ? {
+            role: "region",
+            tabIndex: 0,
+            "aria-label": props["aria-label"]
+              ? `${props["aria-label"]} (scrollable)`
+              : "Scrollable table",
+          }
+        : {})}
+      className="relative w-full overflow-x-auto focus-visible:ring-2 focus-visible:ring-ring/50"
+    >
       <table
         data-slot="table"
         className={cn("w-full caption-bottom text-xs", className)}

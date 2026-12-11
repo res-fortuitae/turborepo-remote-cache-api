@@ -25,7 +25,6 @@ import {
   LoadingRows,
   PageHeader,
   formatBytes,
-  formatDate,
 } from "../components/common.tsx";
 import { NativeSelect } from "../components/forms.tsx";
 import {
@@ -35,7 +34,7 @@ import {
   readAnalytics,
   type AnalyticsRange,
 } from "../lib/analytics.ts";
-import { auditExport, readAudit } from "../lib/audit.ts";
+import { auditExport, formatAuditDate, readAudit } from "../lib/audit.ts";
 import { useOptionalOrg } from "../lib/org.tsx";
 import { listProjects } from "../lib/projects.ts";
 import { useResource } from "../lib/use-resource.ts";
@@ -78,12 +77,6 @@ function Trend({
           className="w-full text-primary"
         >
           <line x1="40" x2="600" y1="160" y2="160" stroke="currentColor" opacity="0.2" />
-          <text x="5" y="25" fill="currentColor" fontSize="10">
-            {format(max)}
-          </text>
-          <text x="15" y="163" fill="currentColor" fontSize="10">
-            0
-          </text>
           <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" />
           {series.map((point, i) => (
             <circle
@@ -98,16 +91,15 @@ function Trend({
               </title>
             </circle>
           ))}
-          <text x="40" y="190" fill="currentColor" fontSize="10">
-            {series[0]?.ts.slice(0, 16).replace("T", " ")}
-          </text>
-          <text x="600" y="190" textAnchor="end" fill="currentColor" fontSize="10">
-            {series.at(-1)?.ts.slice(0, 16).replace("T", " ")}
-          </text>
         </svg>
+        <div className="mt-1 flex justify-between gap-x-4 text-xs text-muted-foreground">
+          <span>{series[0]?.ts.slice(0, 16).replace("T", " ")} UTC</span>
+          <span>{series.at(-1)?.ts.slice(0, 16).replace("T", " ")} UTC</span>
+        </div>
+        <p className="text-xs text-muted-foreground">Peak {format(max)}</p>
         <details>
           <summary className="cursor-pointer text-xs text-muted-foreground">Data table</summary>
-          <Table>
+          <Table aria-label={title}>
             <TableHeader>
               <TableRow>
                 <TableHead>UTC bucket</TableHead>
@@ -117,7 +109,7 @@ function Trend({
             <TableBody>
               {series.map((point) => (
                 <TableRow key={point.ts}>
-                  <TableCell>{formatDate(point.ts)}</TableCell>
+                  <TableCell>{formatAuditDate(point.ts)}</TableCell>
                   <TableCell>{format(point[metric])}</TableCell>
                 </TableRow>
               ))}
@@ -193,9 +185,9 @@ function Drilldowns({
         ) : (
           <>
             <p className="text-xs text-muted-foreground">
-              Generated {formatDate(resource.data.generatedAt)}
+              Generated {formatAuditDate(resource.data.generatedAt)}
             </p>
-            <Table>
+            <Table aria-label="Project drill-down">
               <TableHeader>
                 <TableRow>
                   <TableHead>Hash / bucket</TableHead>
@@ -211,7 +203,7 @@ function Drilldowns({
                   <TableRow key={`${row.hash}:${row.ts}:${i}`}>
                     <TableCell className="max-w-56 truncate font-mono text-xs" title={row.hash}>
                       {row.hash ?? "—"}
-                      {row.ts ? <p>{formatDate(row.ts)}</p> : null}
+                      {row.ts ? <p>{formatAuditDate(row.ts)}</p> : null}
                     </TableCell>
                     <TableCell>{row.requests}</TableCell>
                     <TableCell>{row.misses}</TableCell>
@@ -269,7 +261,7 @@ function Failures({
         ) : !resource.data ? (
           <LoadingRows />
         ) : (
-          <Table>
+          <Table aria-label="Errors and denials">
             <TableHeader>
               <TableRow>
                 <TableHead>Time</TableHead>
@@ -284,7 +276,7 @@ function Failures({
                 .sort((a, b) => b.ts.localeCompare(a.ts))
                 .map((event) => (
                   <TableRow key={event.id}>
-                    <TableCell>{formatDate(event.ts)}</TableCell>
+                    <TableCell>{formatAuditDate(event.ts)}</TableCell>
                     <TableCell>{event.outcome}</TableCell>
                     <TableCell>{event.action}</TableCell>
                     <TableCell>{event.reason ?? "—"}</TableCell>
@@ -416,7 +408,7 @@ export function AnalyticsPage({ instance = false }: { readonly instance?: boolea
               <Card key={label}>
                 <CardHeader>
                   <CardDescription>{label}</CardDescription>
-                  <CardTitle className="font-mono text-xl">{value}</CardTitle>
+                  <div className="font-mono text-xl font-medium">{value}</div>
                 </CardHeader>
               </Card>
             ))}
@@ -492,7 +484,13 @@ export function AnalyticsPage({ instance = false }: { readonly instance?: boolea
                   description="Basin rollups publish provider/repository/ref dimensions. Lite mode reports project counters."
                 />
               ) : (
-                <Table>
+                <Table
+                  aria-label={
+                    project
+                      ? "Provider, repository and branch breakdown"
+                      : "Usage by project or organization"
+                  }
+                >
                   <TableHeader>
                     <TableRow>
                       <TableHead>Dimension</TableHead>

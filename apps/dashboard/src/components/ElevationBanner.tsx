@@ -27,7 +27,7 @@ export function ElevationBanner({ role }: { readonly role?: string | null }) {
   if (!elevation) return null;
   const remaining = Math.max(0, Math.ceil((elevation.expiresAt - now) / 1000));
   return (
-    <Alert>
+    <Alert role="group" aria-label="Elevated access">
       <ShieldAlert />
       <AlertTitle>
         {remaining > 0 ? `Elevated access · ${remaining}s remaining` : "Elevated access expired"}

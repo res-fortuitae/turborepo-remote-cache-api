@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DatabaseZap, Eraser } from "lucide-react";
 import type { ProjectStorage, PurgeReport } from "@repo/shared";
 import { Button } from "@repo/ui/components/button";
@@ -18,9 +18,11 @@ import { EVERYTHING, confirmPurge, getPurge, previewPurge } from "../../lib/proj
 /** Whole-cache purge through the audited incident-purge job: preview, confirm, follow. */
 function PurgeCache({
   projectId,
+  projectSlug,
   onDone,
 }: {
   readonly projectId: string;
+  readonly projectSlug: string;
   readonly onDone: () => void;
 }) {
   const [job, setJob] = useState<typeof PurgeReport.Type>();
@@ -28,7 +30,14 @@ function PurgeCache({
   const [pollError, setPollError] = useState<unknown>();
   const [retry, setRetry] = useState(0);
   const action = useAction();
+  const removeRef = useRef<HTMLButtonElement>(null);
+  const previewRef = useRef<HTMLButtonElement>(null);
   const running = job && ["scanning", "queued"].includes(job.state);
+
+  const ready = job?.state === "ready";
+  useEffect(() => {
+    if (ready) removeRef.current?.focus();
+  }, [ready]);
 
   useEffect(() => {
     if (!job || !running) return;
@@ -65,7 +74,7 @@ function PurgeCache({
       <CardContent className="flex flex-col gap-4">
         {!job ? null : job.state === "scanning" ? (
           <p className="text-sm text-muted-foreground" role="status">
-            Counting artifacts… {job.count} found so far.
+            Counting artifacts… {job.count.toLocaleString("en-US")} found so far.
           </p>
         ) : job.state === "too_large" ? (
           <ErrorState
@@ -77,8 +86,8 @@ function PurgeCache({
           />
         ) : job.state === "ready" ? (
           <p className="text-sm" role="status">
-            {job.count} artifact{job.count === 1 ? "" : "s"} ({formatBytes(job.bytes)}) will be
-            removed.
+            {job.count.toLocaleString("en-US")} artifact
+            {job.count === 1 ? "" : "s"} ({formatBytes(job.bytes)}) will be removed.
           </p>
         ) : (
           <div className="flex flex-col gap-2" role="status">
@@ -87,8 +96,9 @@ function PurgeCache({
               aria-label="Purge progress"
             />
             <p className="text-xs text-muted-foreground">
-              {job.state === "complete" ? "Purge complete." : "Removing…"} {job.removed} of{" "}
-              {job.count} removed ({formatBytes(job.removedBytes)}).
+              {job.state === "complete" ? "Purge complete." : "Removing…"}{" "}
+              {job.removed.toLocaleString("en-US")} of {job.count.toLocaleString("en-US")} removed (
+              {formatBytes(job.removedBytes)}).
             </p>
           </div>
         )}
@@ -107,19 +117,28 @@ function PurgeCache({
         {job?.state === "ready" ? (
           <>
             <Button
+              ref={removeRef}
               variant="destructive"
               onClick={() => setConfirming(true)}
               disabled={job.count === 0}
             >
               <Eraser data-icon="inline-start" />
-              Remove {job.count} artifact{job.count === 1 ? "" : "s"}
+              Remove {job.count.toLocaleString("en-US")} artifact
+              {job.count === 1 ? "" : "s"}
             </Button>
-            <Button variant="outline" onClick={() => setJob(undefined)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setJob(undefined);
+                requestAnimationFrame(() => previewRef.current?.focus());
+              }}
+            >
               Cancel
             </Button>
           </>
         ) : running ? null : (
           <Button
+            ref={previewRef}
             variant="outline"
             disabled={action.busy}
             onClick={() =>
@@ -137,9 +156,10 @@ function PurgeCache({
         open={confirming}
         onOpenChange={setConfirming}
         title="Purge the entire cache?"
-        description={`${job?.count ?? 0} artifacts are permanently removed. The next builds run without cache hits and repopulate it.`}
+        description={`${(job?.count ?? 0).toLocaleString("en-US")} artifacts are permanently removed. The next builds run without cache hits and repopulate it.`}
         confirmLabel="Purge cache"
         destructive
+        typed={projectSlug}
         onConfirm={async () => {
           if (job) setJob(await confirmPurge(projectId, job.id));
         }}
@@ -150,11 +170,13 @@ function PurgeCache({
 
 export function StorageTab({
   projectId,
+  projectSlug,
   storage,
   canPurge,
   onChanged,
 }: {
   readonly projectId: string;
+  readonly projectSlug: string;
   readonly storage: typeof ProjectStorage.Type;
   readonly canPurge: boolean;
   readonly onChanged: () => void;
@@ -184,7 +206,10 @@ export function StorageTab({
           </div>
           <DescriptionList
             items={[
-              ["Artifacts", <span className="font-mono">{storage.objects}</span>],
+              [
+                "Artifacts",
+                <span className="font-mono">{storage.objects.toLocaleString("en-US")}</span>,
+              ],
               ["Last upload", storage.lastUploadAt ? formatDate(storage.lastUploadAt) : "Never"],
               [
                 "Last reconciled",
@@ -194,7 +219,9 @@ export function StorageTab({
           />
         </CardContent>
       </Card>
-      {canPurge ? <PurgeCache projectId={projectId} onDone={onChanged} /> : null}
+      {canPurge ? (
+        <PurgeCache projectId={projectId} projectSlug={projectSlug} onDone={onChanged} />
+      ) : null}
     </div>
   );
 }

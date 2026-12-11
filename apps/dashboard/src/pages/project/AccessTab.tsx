@@ -60,12 +60,15 @@ export function AccessTab({
   const [explainAction, setExplainAction] = useState<AccessAction>("cache:write");
   const action = useAction();
   const [removing, setRemoving] = useState<NonNullable<typeof grants.data>[number]>();
+  const directoryReady = directory.data !== undefined;
   const members = directory.data?.members ?? [];
   const groups = directory.data?.groups ?? [];
   const name = (type: "user" | "team", id: string) =>
-    type === "user"
-      ? (members.find((member) => member.userId === id)?.user.name ?? id)
-      : (groups.find((group) => group.id === id)?.name ?? id);
+    !directoryReady
+      ? "…"
+      : type === "user"
+        ? (members.find((member) => member.userId === id)?.user.name ?? id)
+        : (groups.find((group) => group.id === id)?.name ?? id);
 
   async function grant(event: React.FormEvent) {
     event.preventDefault();
@@ -119,7 +122,7 @@ export function AccessTab({
               description="Grant a member or group access below."
             />
           ) : (
-            <Table>
+            <Table aria-label="Grants">
               <TableHeader>
                 <TableRow>
                   <TableHead>Who</TableHead>
@@ -182,10 +185,17 @@ export function AccessTab({
           >
             <NativeSelect
               aria-label="Member or group"
+              disabled={!directoryReady}
               value={principal}
               onChange={(event) => setPrincipal(event.target.value)}
             >
-              <option value="">Choose a member or group…</option>
+              <option value="">
+                {directory.status === "error"
+                  ? "Members and groups unavailable"
+                  : directoryReady
+                    ? "Choose a member or group…"
+                    : "Loading members and groups…"}
+              </option>
               <optgroup label="Groups">
                 {groups.map((group) => (
                   <option key={group.id} value={`team:${group.id}`}>
@@ -212,10 +222,13 @@ export function AccessTab({
                 </option>
               ))}
             </NativeSelect>
-            <Button type="submit" disabled={!principal || action.busy}>
+            <Button type="submit" disabled={!directoryReady || !principal || action.busy}>
               Grant
             </Button>
           </form>
+          {directory.status === "error" ? (
+            <ErrorState error={directory.error} onRetry={directory.reload} />
+          ) : null}
           {action.error === undefined ? null : <ErrorState error={action.error} />}
         </CardContent>
       </Card>
@@ -232,6 +245,7 @@ export function AccessTab({
             <NativeSelect
               aria-label="Member to explain"
               className="w-56"
+              disabled={!directoryReady}
               value={who}
               onChange={(event) => setWho(event.target.value)}
             >
@@ -256,9 +270,6 @@ export function AccessTab({
             </NativeSelect>
             <span>?</span>
           </div>
-          {directory.status === "error" ? (
-            <ErrorState error={directory.error} onRetry={directory.reload} />
-          ) : null}
           {explanation && subject ? (
             <div role="status" className="flex gap-3 rounded-md border p-4 text-sm">
               {explanation.allowed ? (

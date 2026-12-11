@@ -207,7 +207,7 @@
     },
     "packages/cli": {
       "name": "@repo/cli",
-      "version": "0.0.0",
+      "version": "0.1.1",
       "bin": {
         "tcache": "./src/bin.ts",
       },

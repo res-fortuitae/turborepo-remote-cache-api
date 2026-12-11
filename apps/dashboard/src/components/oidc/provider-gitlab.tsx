@@ -219,11 +219,13 @@ function GitlabPolicyForm({
   defaultValue,
   onChange,
   onSubmit,
+  busy,
   className,
 }: {
   defaultValue?: OidcPolicy;
   onChange?: (policy: OidcPolicy) => void;
   onSubmit: (policy: OidcPolicy) => void;
+  busy?: boolean;
   className?: string;
 }) {
   const form = useForm({
@@ -442,7 +444,7 @@ function GitlabPolicyForm({
           />
         )}
       </form.Field>
-      <Button type="submit" className="self-start">
+      <Button type="submit" className="self-start" disabled={busy}>
         Save
       </Button>
     </form>

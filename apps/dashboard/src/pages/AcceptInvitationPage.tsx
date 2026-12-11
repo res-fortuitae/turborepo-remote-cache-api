@@ -7,7 +7,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@repo/ui/components/card";
 import { ErrorState } from "../components/common.tsx";
 import { useAction } from "../components/forms.tsx";
@@ -43,10 +42,10 @@ export function AcceptInvitationPage({ params }: { readonly params: URLSearchPar
     <div className="mx-auto w-full max-w-md py-10">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <h1 data-slot="card-title" className="flex items-center gap-2 text-sm font-medium">
             <MailCheck className="size-5" aria-hidden="true" />
             Join an organization
-          </CardTitle>
+          </h1>
           <CardDescription>
             Accept to join with the role chosen by the person who invited you. The invitation must
             be for the email address on your account.

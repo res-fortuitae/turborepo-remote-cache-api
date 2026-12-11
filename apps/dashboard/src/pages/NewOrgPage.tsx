@@ -43,7 +43,15 @@ export function CreateOrgForm({
     event.preventDefault();
     setBusy(true);
     setError(undefined);
-    const result = await authClient.organization.create({ name: name.trim(), slug: effectiveSlug });
+    let result;
+    try {
+      result = await authClient.organization.create({ name: name.trim(), slug: effectiveSlug });
+    } catch (cause) {
+      setError(cause);
+      setBusy(false);
+
+      return;
+    }
 
     if (result.error || !result.data) {
       setError(
@@ -78,6 +86,7 @@ export function CreateOrgForm({
           <FieldLabel htmlFor="org-slug">Team slug</FieldLabel>
           <Input
             id="org-slug"
+            aria-describedby="org-slug-hint"
             required
             pattern="[a-z0-9]+(-[a-z0-9]+)*"
             maxLength={48}
@@ -88,7 +97,7 @@ export function CreateOrgForm({
               setSlug(event.target.value);
             }}
           />
-          <FieldDescription>
+          <FieldDescription id="org-slug-hint">
             Becomes <code className="font-mono">TURBO_TEAM={effectiveSlug || "your-team"}</code>. It
             can't be changed later.
           </FieldDescription>
@@ -109,7 +118,9 @@ export function NewOrgPage() {
     <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-10">
       <Card>
         <CardHeader>
-          <CardTitle>Create an organization</CardTitle>
+          <h1 data-slot="card-title" className="text-sm font-medium">
+            Create an organization
+          </h1>
           <CardDescription>
             Organizations own projects, members, credentials and audit history.
           </CardDescription>

@@ -13,9 +13,9 @@ import {
 } from "@repo/ui/components/card";
 
 import { ConfirmDialog, NativeSelect } from "../components/forms.tsx";
-import { ErrorState } from "../components/common.tsx";
+import { ErrorState, PageHeader, formatBytes } from "../components/common.tsx";
 import { useOrg } from "../lib/org.tsx";
-import { listProjects } from "../lib/projects.ts";
+import { confirmPurge, getPurge, listProjects, previewPurge } from "../lib/projects.ts";
 import { useResource } from "../lib/use-resource.ts";
 
 const filters = [
@@ -31,6 +31,12 @@ const filters = [
   "since",
   "until",
 ] as const;
+const dateFilters: ReadonlySet<string> = new Set(["since", "until"]);
+const toIso = (local: string) => {
+  const date = new Date(`${local}Z`);
+
+  return Number.isNaN(date.getTime()) ? local : date.toISOString();
+};
 const labels = {
   hash: "Artifact hash",
   credentialId: "Credential ID",
@@ -41,8 +47,8 @@ const labels = {
   jobWorkflowRef: "Workflow reference",
   runId: "Run ID",
   commitSha: "Commit SHA",
-  since: "Uploaded since (ISO timestamp)",
-  until: "Uploaded until (ISO timestamp)",
+  since: "Uploaded since (UTC)",
+  until: "Uploaded until (UTC)",
 };
 export function PurgePage() {
   const org = useOrg();
@@ -58,12 +64,12 @@ function OrgPurgePage() {
   const [project, setProject] = useState("");
   const [filter, setFilter] = useState<Record<string, string>>({});
   const [job, setJob] = useState<{ project: string; report: PurgeReport }>();
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState<"preview" | "refresh" | "confirm">();
+  const [error, setError] = useState<unknown>();
   const selected = projects.data?.items.find((item) => item.id === project);
   async function request(action: "preview" | "refresh" | "confirm") {
-    setBusy(true);
-    setMessage("");
+    setBusy(action);
+    setError(undefined);
     try {
       const selectedProject = action === "preview" ? project : job?.project;
       if (
@@ -72,54 +78,37 @@ function OrgPurgePage() {
         !projects.data.items.some((item) => item.id === selectedProject)
       )
         throw new Error("Select a project in the current organization.");
-      const body =
-        action === "preview"
-          ? Schema.decodeUnknownSync(PurgeFilter)(
-              Object.fromEntries(Object.entries(filter).filter(([, v]) => v)),
-            )
-          : undefined;
-      const suffix =
-        action === "preview"
-          ? ""
-          : `/${encodeURIComponent(job!.report.id)}${action === "confirm" ? "/confirm" : ""}`;
-      const response = await fetch(
-        `/projects/${encodeURIComponent(selectedProject)}/purges${suffix}`,
-        {
-          method: action === "refresh" ? "GET" : "POST",
-          credentials: "same-origin",
-          cache: "no-store",
-          headers: { "content-type": "application/json" },
-          ...(body ? { body: JSON.stringify(body) } : {}),
-        },
-      );
-      if (!response.ok)
-        throw new Error(
-          response.status === 401
-            ? "Sign in with a fresh session before managing artifacts."
-            : response.status === 403
-              ? "Project admin access and any required passkey check are needed."
-              : "Request failed. Refresh the job or create a new preview with a valid filter.",
+      let report: PurgeReport;
+      if (action === "preview") {
+        const body = Schema.decodeUnknownSync(PurgeFilter)(
+          Object.fromEntries(
+            Object.entries(filter)
+              .filter(([, v]) => v)
+              .map(([key, v]) => [key, key === "since" || key === "until" ? toIso(v) : v]),
+          ),
         );
-      setJob({
-        project: selectedProject,
-        report: Schema.decodeUnknownSync(PurgeReport)(await response.json()),
-      });
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Unable to reach the server.");
-      if (action === "confirm") throw error;
+        report = await previewPurge(selectedProject, body);
+      } else if (job) {
+        report =
+          action === "confirm"
+            ? await confirmPurge(selectedProject, job.report.id)
+            : await getPurge(selectedProject, job.report.id);
+      } else return;
+      setJob({ project: selectedProject, report });
+    } catch (cause) {
+      if (action === "confirm") throw cause;
+      setError(cause);
     } finally {
-      setBusy(false);
+      setBusy(undefined);
     }
   }
   return (
-    <section className="flex flex-col gap-6" aria-labelledby="purge-title">
-      <h1 id="purge-title" className="text-3xl font-semibold tracking-tight">
-        Purge artifacts
-      </h1>
-      <p className="text-sm text-muted-foreground">
-        Find artifacts from a compromised build. Revoke the affected credentials first, review the
-        preview, then confirm deletion.
-      </p>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Security"
+        title="Purge artifacts"
+        description="Find artifacts from a compromised build. Revoke the affected credentials first, review the preview, then confirm deletion."
+      />
       <Card>
         <CardHeader>
           <CardTitle>Select artifacts</CardTitle>
@@ -141,7 +130,7 @@ function OrgPurgePage() {
                 <NativeSelect
                   id="purge-project"
                   required
-                  disabled={busy || projects.status !== "ready"}
+                  disabled={busy !== undefined || projects.status !== "ready"}
                   value={project}
                   onChange={(e) => {
                     setProject(e.target.value);
@@ -160,19 +149,22 @@ function OrgPurgePage() {
                   <ErrorState error={projects.error} onRetry={projects.reload} />
                 )}
               </Field>
-              {filters.map((key) => (
-                <Field key={key}>
-                  <FieldLabel htmlFor={`purge-${key}`}>{labels[key]}</FieldLabel>
-                  <Input
-                    id={`purge-${key}`}
-                    value={filter[key] ?? ""}
-                    onChange={(e) => {
-                      setFilter({ ...filter, [key]: e.target.value });
-                      setJob(undefined);
-                    }}
-                  />
-                </Field>
-              ))}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {filters.map((key) => (
+                  <Field key={key}>
+                    <FieldLabel htmlFor={`purge-${key}`}>{labels[key]}</FieldLabel>
+                    <Input
+                      id={`purge-${key}`}
+                      type={dateFilters.has(key) ? "datetime-local" : "text"}
+                      value={filter[key] ?? ""}
+                      onChange={(e) => {
+                        setFilter({ ...filter, [key]: e.target.value });
+                        setJob(undefined);
+                      }}
+                    />
+                  </Field>
+                ))}
+              </div>
               <FieldDescription>
                 Use at least one filter. Jobs over 1,000 matching artifacts require a narrower
                 filter. Preview confirmation expires after 15 minutes.
@@ -181,13 +173,13 @@ function OrgPurgePage() {
             <Button
               type="submit"
               disabled={
-                busy ||
+                busy !== undefined ||
                 projects.status !== "ready" ||
                 !selected ||
                 !Object.values(filter).some(Boolean)
               }
             >
-              Preview purge
+              {busy === "preview" ? "Previewing…" : "Preview purge"}
             </Button>
           </form>
         </CardContent>
@@ -198,18 +190,14 @@ function OrgPurgePage() {
           open={confirming}
           onOpenChange={setConfirming}
           title="Permanently delete artifacts?"
-          description={`Delete ${job.report.count} artifacts (${job.report.bytes.toLocaleString()} bytes) from ${selected.name} in ${org.name}. This cannot be undone.`}
+          description={`Delete ${job.report.count.toLocaleString("en-US")} artifacts (${formatBytes(job.report.bytes)}) from ${selected.name} in ${org.name}. This cannot be undone.`}
           typed={selected.slug}
           destructive
           confirmLabel="Permanently delete artifacts"
           onConfirm={() => request("confirm")}
         />
       )}
-      {message && (
-        <p role="alert" className="text-sm">
-          {message}
-        </p>
-      )}
+      {error !== undefined && <ErrorState error={error} />}
       {job && selected && (
         <Card>
           <CardHeader>
@@ -220,8 +208,8 @@ function OrgPurgePage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <p role="status">
-              {job.report.count} artifacts · {job.report.bytes.toLocaleString()} bytes matched.{" "}
-              {job.report.removed} removed or already absent.
+              {job.report.count.toLocaleString("en-US")} artifacts · {formatBytes(job.report.bytes)}{" "}
+              matched. {job.report.removed.toLocaleString("en-US")} removed or already absent.
             </p>
             <p className="text-sm text-muted-foreground">
               Deletion is permanent. Project uploads pause while the job runs. New uploads after the
@@ -231,13 +219,20 @@ function OrgPurgePage() {
               <p role="alert">Narrow the filter and create another preview.</p>
             )}
             <div className="flex flex-wrap gap-3">
-              <Button variant="outline" disabled={busy} onClick={() => void request("refresh")}>
-                Refresh job
+              <Button
+                variant="outline"
+                disabled={busy !== undefined}
+                onClick={() => void request("refresh")}
+              >
+                {busy === "refresh" ? "Refreshing…" : "Refresh job"}
               </Button>
               <Button
                 variant="destructive"
                 disabled={
-                  busy || projects.status !== "ready" || !selected || job.report.state !== "ready"
+                  busy !== undefined ||
+                  projects.status !== "ready" ||
+                  !selected ||
+                  job.report.state !== "ready"
                 }
                 onClick={() => setConfirming(true)}
               >
@@ -247,6 +242,6 @@ function OrgPurgePage() {
           </CardContent>
         </Card>
       )}
-    </section>
+    </div>
   );
 }

@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import { Input } from "@repo/ui/components/input";
 import { Field, FieldGroup, FieldLabel } from "@repo/ui/components/field";
 import {
   Card,
   CardHeader,
-  CardTitle,
   CardDescription,
   CardContent,
   CardFooter,
@@ -27,7 +26,17 @@ export function DevicePage({
     scope?: string;
   }>();
   const [busy, setBusy] = useState(false);
+  const approveRef = useRef<HTMLButtonElement>(null);
+  const messageRef = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    document.title = "Authorize device · Remote Cache";
+  }, []);
   const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (review) approveRef.current?.focus();
+    else if (message) messageRef.current?.focus();
+  }, [review, message]);
   async function verify() {
     setBusy(true);
     setMessage("");
@@ -89,7 +98,9 @@ export function DevicePage({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Authorize your CLI</CardTitle>
+        <h1 data-slot="card-title" className="text-sm font-medium">
+          Authorize your CLI
+        </h1>
         <CardDescription>
           Only approve a device in your possession. Never approve an unexpected request or a code
           sent by someone else.
@@ -130,7 +141,11 @@ export function DevicePage({
             </dl>
             <p>Confirm that the code above matches your terminal before approving.</p>
             <div className="flex gap-3">
-              <Button disabled={busy || pending} onClick={() => void decide("approve")}>
+              <Button
+                ref={approveRef}
+                disabled={busy || pending}
+                onClick={() => void decide("approve")}
+              >
                 Approve this device
               </Button>
               <Button
@@ -154,7 +169,9 @@ export function DevicePage({
             ) : null}
           </div>
         )}
-        <p role="status">{message}</p>
+        <p ref={messageRef} role="status" tabIndex={-1} className="outline-none">
+          {message}
+        </p>
       </CardContent>
       <CardFooter>Device requests expire after five minutes.</CardFooter>
     </Card>

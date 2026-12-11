@@ -248,11 +248,11 @@ export function RolesPage() {
             <ul className="flex flex-col divide-y">
               {roles.data.map((role) => (
                 <li key={role.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className="flex items-center gap-3">
-                    <code className="font-mono text-sm">{role.role}</code>
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                    <code className="min-w-0 break-all font-mono text-sm">{role.role}</code>
                     <Badge variant="outline">{count(rolePermissions(role))} permissions</Badge>
                   </span>
-                  <span className="flex gap-1">
+                  <span className="flex shrink-0 gap-1">
                     {permissions.can("ac", "update") ? (
                       <Button
                         variant="ghost"

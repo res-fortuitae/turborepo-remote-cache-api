@@ -43,11 +43,7 @@ function OrgSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
-            variant="outline"
-            className="h-auto w-full justify-between gap-2 px-2.5 py-2"
-            aria-label="Switch organization"
-          />
+          <Button variant="outline" className="h-auto w-full justify-between gap-2 px-2.5 py-2" />
         }
       >
         <span className="flex min-w-0 items-center gap-2.5">
@@ -59,6 +55,7 @@ function OrgSwitcher() {
           </span>
           <span className="flex min-w-0 flex-col items-start">
             <span className="truncate text-xs font-medium">
+              <span className="sr-only">Switch organization: </span>
               {org?.name ?? "Choose organization"}
             </span>
             {org ? (
@@ -148,7 +145,11 @@ function Navigation({
   const { path: current } = splitLocation(useLocation());
   const role = session.user.role;
   const visible = navItems.filter((item) => item.section !== "Instance" || isInstanceRole(role));
-  const sections = [...new Set(visible.map((item) => item.section))];
+  const sections = [
+    ...new Set(
+      visible.filter((item) => itemPath(item, org?.slug) !== undefined).map((item) => item.section),
+    ),
+  ];
 
   // The longest matching prefix wins, so Overview isn't active on every org page.
   const activePath = visible
@@ -225,6 +226,9 @@ function SidebarBody({
   );
 }
 
+// Module-level so it survives the shell remounting between routes.
+let lastPath: string | undefined;
+
 export function AppShell({
   session,
   title,
@@ -238,6 +242,9 @@ export function AppShell({
 }) {
   const [open, setOpen] = useState(false);
   const org = useOptionalOrg();
+  const currentPath = splitLocation(useLocation()).path;
+  const onInstanceRoute = currentPath.startsWith("/instance");
+  const scopeName = org?.name ?? (onInstanceRoute ? "Instance" : "Remote Cache");
   const signOutAction = useAction();
 
   function handleSignOut() {
@@ -248,9 +255,23 @@ export function AppShell({
     });
   }
 
+  // Move focus to the page on navigation so keyboard and screen-reader users aren't left on <body>.
   useEffect(() => {
-    document.title = `${title} · ${org?.name ?? "Instance"} · Remote Cache`;
-  }, [title, org?.name]);
+    if (lastPath !== undefined && lastPath !== currentPath) {
+      document.getElementById("main")?.focus({ preventScroll: true });
+    }
+    lastPath = currentPath;
+  }, [currentPath]);
+
+  useEffect(() => {
+    document.title = [
+      title,
+      org?.name ?? (onInstanceRoute ? "Instance" : undefined),
+      "Remote Cache",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }, [title, org?.name, onInstanceRoute]);
 
   return (
     <div className="min-h-svh bg-background">
@@ -287,9 +308,7 @@ export function AppShell({
               >
                 <Menu />
               </Button>
-              <span className="truncate text-xs text-muted-foreground">
-                {org?.name ?? "Instance"}
-              </span>
+              <span className="truncate text-xs text-muted-foreground">{scopeName}</span>
               <span aria-hidden="true" className="text-border">
                 /
               </span>

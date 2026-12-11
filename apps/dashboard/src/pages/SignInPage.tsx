@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import { BrandMark, GitHubMark } from "../components/brand.tsx";
 import { ThemeToggle } from "../components/theme-toggle.tsx";
@@ -8,6 +8,10 @@ import { signInWithGitHub } from "../lib/auth-client.ts";
 export function SignInPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+
+  useEffect(() => {
+    document.title = "Sign in · Remote Cache";
+  }, []);
 
   async function signIn() {
     setBusy(true);
@@ -45,7 +49,7 @@ ui:build: cache hit, replaying logs c03d7a…
  Tasks:    3 successful, 3 total
 Cached:    3 cached, 3 total
   Time:    412ms `}
-          <span className="font-semibold text-brand">&gt;&gt;&gt; FULL TURBO</span>
+          <span className="font-semibold text-foreground">&gt;&gt;&gt; FULL TURBO</span>
         </pre>
         <p className="max-w-sm text-sm leading-6 text-muted-foreground">
           Your Turborepo cache, on your Cloudflare account. Short-lived CI credentials, per-project
