@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Archive, FolderGit2, Plus, Search } from "lucide-react";
 import { Badge } from "@repo/ui/components/badge";
-import { Button } from "@repo/ui/components/button";
+import { Button, buttonVariants } from "@repo/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -168,9 +168,9 @@ export function ProjectsPage() {
           description="Projects appear here when you create one or are granted access."
           action={
             permissions.can("project", "create") ? (
-              <Button render={<a href={href(orgPath(org, "/onboarding"))} />} nativeButton={false}>
+              <a href={href(orgPath(org, "/onboarding"))} className={buttonVariants()}>
                 Set up your first project
-              </Button>
+              </a>
             ) : null
           }
         />

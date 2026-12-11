@@ -103,6 +103,7 @@ export function PolicyEditor({
       .filter(Boolean);
 
   async function save(policy: OidcPolicy) {
+    if (action.busy) return;
     await action.run(async () => {
       const claims: Record<string, string[]> = { ...policy.claims, aud: values(audience) };
       for (const name of identityFields[provider] ?? []) {
@@ -273,9 +274,14 @@ export function PolicyEditor({
           </FieldDescription>
         </Field>
       ) : (
-        <fieldset disabled={action.busy}>
+        <fieldset aria-busy={action.busy}>
           <Suspense fallback={<LoadingRows />}>
-            <Form key={provider} onChange={setDraft} onSubmit={(policy) => void save(policy)} />
+            <Form
+              key={provider}
+              busy={action.busy}
+              onChange={setDraft}
+              onSubmit={(policy) => void save(policy)}
+            />
           </Suspense>
         </fieldset>
       )}

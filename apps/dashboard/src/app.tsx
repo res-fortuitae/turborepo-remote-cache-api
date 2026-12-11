@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { Compass } from "lucide-react";
-import { Button } from "@repo/ui/components/button";
+import { buttonVariants } from "@repo/ui/components/button";
 import { BrandMark } from "./components/brand.tsx";
 import { EmptyState, ErrorState, PageHeader } from "./components/common.tsx";
 import { AppShell, isInstanceRole } from "./components/shell.tsx";
@@ -40,9 +40,9 @@ function NotFound({ session }: { readonly session: Session }) {
         title="This page doesn't exist"
         description="It may have moved, or you may not have access to it."
         action={
-          <Button render={<a href={href("/")} />} nativeButton={false}>
+          <a href={href("/")} className={buttonVariants()}>
             Go to dashboard
-          </Button>
+          </a>
         }
       />
     </AppShell>
