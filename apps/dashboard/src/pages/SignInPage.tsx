@@ -49,7 +49,7 @@ ui:build: cache hit, replaying logs c03d7a…
  Tasks:    3 successful, 3 total
 Cached:    3 cached, 3 total
   Time:    412ms `}
-          <span className="font-semibold text-brand">&gt;&gt;&gt; FULL TURBO</span>
+          <span className="font-semibold text-foreground">&gt;&gt;&gt; FULL TURBO</span>
         </pre>
         <p className="max-w-sm text-sm leading-6 text-muted-foreground">
           Your Turborepo cache, on your Cloudflare account. Short-lived CI credentials, per-project
